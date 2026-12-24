@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tutor Planner</title>
-<meta name="description" content="Tutor Planner — a private desktop app for scheduling lessons, tracking payments and syncing with Google Calendar.">
+<meta name="description" content="Tutor Planner — a desktop app for a private tutor: plan lessons, track lessons given and paid, sync with Google Calendar.">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,23 +13,53 @@
   <header class="hero">
     <img src="logo.svg" alt="Tutor Planner logo" width="112" height="112">
     <h1>Tutor Planner</h1>
-    <p class="lead">A small Windows desktop app for a private tutor: plan lessons, move them around easily, and keep track of lessons given and paid.</p>
+    <p class="lead">A small Windows app for a private tutor: plan lessons, move them around easily, and keep track of lessons given and paid.</p>
+    <div class="dl">
+      <a class="dl-btn" href="https://github.com/i4inga4xyk/tutor-planner/releases/latest/download/TutorPlanner-Setup.exe">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Download for Windows
+      </a>
+      <div class="muted small">Windows 10 or 11 · free · <a href="https://github.com/i4inga4xyk/tutor-planner/releases">all versions</a></div>
+    </div>
   </header>
 
+  <section class="shot-main">
+    <img src="img/calendar.png" alt="The week calendar with lessons" loading="lazy">
+  </section>
+
   <section class="cards">
-    <div class="card"><h2>Schedule</h2><p>Week and month calendar with drag-and-drop moves, cancellations and regular weekly lessons.</p></div>
-    <div class="card"><h2>Payments</h2><p>Lessons given, lessons paid, who is due to pay next, and income totals for tax declarations.</p></div>
-    <div class="card"><h2>Google Calendar</h2><p>Lessons appear in a separate “Lessons” calendar on the phone with reminders; changes made on the phone come back to the app.</p></div>
+    <div class="card"><h2>Schedule</h2><p>Week and month calendar. Drag a lesson to move it, cancel and reschedule later, set up regular weekly lessons.</p></div>
+    <div class="card"><h2>Lessons &amp; payments</h2><p>Mark lessons as given with a short note, see who is due to pay, record cash or card payments and copy the receipt line.</p></div>
+    <div class="card"><h2>Google Calendar</h2><p>Lessons appear on the phone with reminders; moving or deleting them there changes them in the app too.</p></div>
+  </section>
+
+  <section class="text" id="install">
+    <h2>Installing</h2>
+    <ol class="steps">
+      <li><b>Download</b> <code>TutorPlanner-Setup.exe</code> with the button above and open it. No administrator rights are needed.</li>
+      <li>Windows may say <b>“Windows protected your PC”</b>. This happens with apps from small developers that aren’t code-signed. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Open <b>Tutor Planner</b> from the Start menu. It starts empty — add your students, then lessons.</li>
+      <li>To see lessons on your phone, open <b>Settings → Connect Google account</b>. Google may warn that the app isn’t verified: click <b>Advanced → Go to Tutor Planner</b> and allow the access it asks for.</li>
+    </ol>
+    <p class="muted small">Updating later: download and run the new installer the same way. Your lessons, students and payments stay as they are, and the app also backs them up to your Google Drive every day.</p>
+  </section>
+
+  <section class="gallery">
+    <figure><img src="img/lesson.png" alt="Lesson window with notes from the last lesson" loading="lazy"><figcaption>Each lesson shows what you did last time and the homework.</figcaption></figure>
+    <figure><img src="img/student.png" alt="Student page with unpaid lessons and payment history" loading="lazy"><figcaption>Unpaid lessons, payments and notes for each student.</figcaption></figure>
+    <figure><img src="img/students.png" alt="Students list showing who is due to pay" loading="lazy"><figcaption>Who is due to pay, at a glance.</figcaption></figure>
+    <figure><img src="img/stats.png" alt="Income and lesson statistics" loading="lazy"><figcaption>Income by month and by student.</figcaption></figure>
+    <figure><img src="img/calendar-dark.png" alt="Calendar in dark theme" loading="lazy"><figcaption>Dark theme for the evenings.</figcaption></figure>
   </section>
 
   <section class="text">
     <h2>How your data is handled</h2>
-    <p>All lesson, student and payment data is stored locally on your computer. There is no Tutor Planner server. When you connect a Google account, the app talks to Google directly from your computer, only to:</p>
+    <p>All lesson, student and payment data is stored on your computer. There is no Tutor Planner server. When you connect a Google account, the app talks to Google directly from your computer, only to:</p>
     <ul>
       <li>keep the “Lessons” calendar it created in sync;</li>
       <li>check busy times in the calendars you choose, so it can warn you about overlaps;</li>
       <li>create Google Meet links for new students;</li>
-      <li>store backups of its database in a “Tutor Planner backups” folder in your Google Drive.</li>
+      <li>store backups of its data in a “Tutor Planner backups” folder in your Google Drive.</li>
     </ul>
     <p>Details are in the <a href="privacy.html">Privacy Policy</a>.</p>
   </section>

@@ -1,10 +1,15 @@
 name: Build Windows installer
 
-# Runs on every version tag (git tag v0.1.0 && git push --tags) or manually from the Actions tab.
+# - Push a version tag (git tag v1.0.0 && git push origin v1.0.0): builds the installer and
+#   creates a DRAFT GitHub Release with it. Check it, then press "Publish release".
+# - Or run it by hand from the Actions tab: builds the installer as a downloadable artifact only.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: write # to create the release
 
 jobs:
   windows:
@@ -31,16 +36,35 @@ jobs:
 
       - run: pnpm test
 
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          app=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          [ "v$app" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} but app version is $app"; exit 1; }
+
       - name: Build installer
-        run: pnpm tauri build
+        run: pnpm tauri build --bundles nsis
         env:
           # Google OAuth "Desktop app" client (Settings → Secrets and variables → Actions)
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
+      # A fixed file name lets the website link to ".../releases/latest/download/TutorPlanner-Setup.exe".
+      - name: Name the installer
+        shell: bash
+        run: cp src-tauri/target/release/bundle/nsis/*-setup.exe TutorPlanner-Setup.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: tutor-planner-windows
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
+          path: TutorPlanner-Setup.exe
+
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Tutor Planner ${{ github.ref_name }}
+          files: TutorPlanner-Setup.exe
+          body_path: .github/release-notes.md

@@ -51,7 +51,22 @@ Key rules (see comments in code):
 
 ## Build for Windows
 
-Push a tag `v*` (or run the workflow manually). `.github/workflows/build-windows.yml` builds the
-`.exe`/`.msi` installers on a Windows runner and attaches them as workflow artifacts. Add the
-repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` first. Locally, put them in
-`.env.local` (see `.env.example`).
+`.github/workflows/build-windows.yml` builds `TutorPlanner-Setup.exe` (NSIS, per-user install) on a
+Windows runner. It needs the repository secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`;
+locally, put them in `.env.local` (see `.env.example`).
+
+- **Test build:** Actions → "Build Windows installer" → Run workflow. The installer is a workflow artifact.
+- **Release:**
+  1. Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`
+     (CI refuses a tag that doesn't match).
+  2. Commit, then `git tag v1.2.0 && git push origin v1.2.0`.
+  3. The workflow creates a **draft** release with the installer (notes from `.github/release-notes.md`).
+     Download it, try it, then press **Publish release**.
+  4. The website's download button always points at the latest published release
+     (`releases/latest/download/TutorPlanner-Setup.exe`).
+
+## Website
+
+`site/` (homepage with download button, privacy policy) is published to GitHub Pages by
+`.github/workflows/pages.yml` on every push that changes it. Pages source must be "GitHub Actions".
+Screenshots in `site/img/` are taken from the browser preview (`pnpm dev`) with sample data.

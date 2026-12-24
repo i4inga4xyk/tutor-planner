@@ -21,6 +21,7 @@ export function SettingsPage() {
         <BusyCalendarsPanel />
         <ReceiptTemplate value={s.template} />
         <BackupsPanel />
+        <AppVersion />
         {!isTauri() && (
           <div className="panel">
             <h4>Preview mode</h4>
@@ -75,4 +76,9 @@ function ReceiptTemplate({ value }: { value: string }) {
       </div>
     </div>
   );
+}
+
+function AppVersion() {
+  const v = useData(async () => (isTauri() ? (await import("@tauri-apps/api/app")).getVersion() : "preview"), []);
+  return <div className="small muted">Tutor Planner {v ?? ""}</div>;
 }
