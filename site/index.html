@@ -6,7 +6,7 @@
 <title>Tutor Planner</title>
 <meta name="description" content="Tutor Planner — a desktop app for a private tutor: plan lessons, track lessons given and paid, sync with Google Calendar.">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main class="wrap">
@@ -23,8 +23,21 @@
     </div>
   </header>
 
-  <section class="shot-main">
-    <img src="img/calendar.png" alt="The week calendar with lessons" loading="lazy">
+  <section class="gallery" aria-label="Screenshots">
+    <div class="g-view">
+      <button class="g-nav prev" aria-label="Previous screenshot">‹</button>
+      <img id="g-main" src="img/calendar.png" alt="" title="Click to enlarge">
+      <button class="g-nav next" aria-label="Next screenshot">›</button>
+    </div>
+    <p class="g-cap" id="g-cap"></p>
+    <div class="g-thumbs" id="g-thumbs">
+      <button><img src="img/calendar.png" alt="The week calendar with lessons" data-cap="The week at a glance. Drag a lesson to move it; ✓ given, ? not marked yet."></button>
+      <button><img src="img/lesson.png" alt="Lesson window" data-cap="Each lesson shows what you did last time and the homework."></button>
+      <button><img src="img/student.png" alt="Student page" data-cap="Unpaid lessons, payments and notes for each student."></button>
+      <button><img src="img/students.png" alt="Students list" data-cap="Who is due to pay, at a glance."></button>
+      <button><img src="img/stats.png" alt="Statistics" data-cap="Income by month and by student."></button>
+      <button><img src="img/calendar-dark.png" alt="Dark theme" data-cap="Dark theme for the evenings."></button>
+    </div>
   </section>
 
   <section class="cards">
@@ -44,14 +57,6 @@
     <p class="muted small">Updating later: download and run the new installer the same way. Your lessons, students and payments stay as they are, and the app also backs them up to your Google Drive every day.</p>
   </section>
 
-  <section class="gallery">
-    <figure><img src="img/lesson.png" alt="Lesson window with notes from the last lesson" loading="lazy"><figcaption>Each lesson shows what you did last time and the homework.</figcaption></figure>
-    <figure><img src="img/student.png" alt="Student page with unpaid lessons and payment history" loading="lazy"><figcaption>Unpaid lessons, payments and notes for each student.</figcaption></figure>
-    <figure><img src="img/students.png" alt="Students list showing who is due to pay" loading="lazy"><figcaption>Who is due to pay, at a glance.</figcaption></figure>
-    <figure><img src="img/stats.png" alt="Income and lesson statistics" loading="lazy"><figcaption>Income by month and by student.</figcaption></figure>
-    <figure><img src="img/calendar-dark.png" alt="Calendar in dark theme" loading="lazy"><figcaption>Dark theme for the evenings.</figcaption></figure>
-  </section>
-
   <section class="text">
     <h2>How your data is handled</h2>
     <p>All lesson, student and payment data is stored on your computer. There is no Tutor Planner server. When you connect a Google account, the app talks to Google directly from your computer, only to:</p>
@@ -64,9 +69,36 @@
     <p>Details are in the <a href="privacy.html">Privacy Policy</a>.</p>
   </section>
 
+  <dialog id="g-box" aria-label="Screenshot"><img id="g-big" alt=""><button class="g-close" aria-label="Close">×</button></dialog>
+
   <footer>
     <a href="privacy.html">Privacy Policy</a> · Contact: <a href="mailto:i4inga4xyk@gmail.com">i4inga4xyk@gmail.com</a>
   </footer>
 </main>
+<script>
+(() => {
+  const thumbs = [...document.querySelectorAll("#g-thumbs img")];
+  const main = document.getElementById("g-main"), cap = document.getElementById("g-cap");
+  const box = document.getElementById("g-box"), big = document.getElementById("g-big");
+  let i = 0;
+  const show = (n) => {
+    i = (n + thumbs.length) % thumbs.length;
+    main.src = big.src = thumbs[i].src;
+    main.alt = big.alt = thumbs[i].alt;
+    cap.textContent = thumbs[i].dataset.cap;
+    thumbs.forEach((t, k) => t.parentElement.classList.toggle("on", k === i));
+  };
+  thumbs.forEach((t, k) => t.parentElement.addEventListener("click", () => show(k)));
+  document.querySelector(".g-nav.prev").onclick = () => show(i - 1);
+  document.querySelector(".g-nav.next").onclick = () => show(i + 1);
+  main.onclick = () => box.showModal();
+  box.onclick = () => box.close();
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") show(i - 1);
+    if (e.key === "ArrowRight") show(i + 1);
+  });
+  show(0);
+})();
+</script>
 </body>
 </html>
