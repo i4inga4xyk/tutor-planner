@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getDb } from "./lib/db";
 import { changed } from "./lib/useData";
 import { extendAllSeries } from "./data/series";
+import { startGoogle } from "./google/runner";
 import { Icon, type IconName } from "./ui/Icon";
 import { Toaster } from "./ui/kit";
 import { DialogRoot, hashAction, navigate, useRoute, type Route } from "./ui/nav";
@@ -24,19 +25,30 @@ const NAV: [Route["page"], IconName, string][] = [
   ["stats", "chart", "Stats"],
 ];
 
+// Module-level so it runs once (React dev mode mounts components twice).
+let startupPromise: Promise<void> | null = null;
+const startup = {
+  then: (ok: () => void, fail: (e: unknown) => void) => {
+    startupPromise ??= (async () => {
+      await getDb();
+      await extendAllSeries(); // keep regular lessons filled ~6 months ahead
+    })();
+    return startupPromise.then(ok, fail);
+  },
+};
+
 export default function App() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const route = useRoute();
 
   useEffect(() => {
-    (async () => {
-      await getDb();
-      await extendAllSeries(); // keep regular lessons filled ~6 months ahead
+    startup.then(() => {
       setReady(true);
       changed();
       runHashAction();
-    })().catch((e) => setError(String(e)));
+      startGoogle();
+    }, (e) => setError(String(e)));
   }, []);
 
   if (error) return <div className="content err">Could not open the database: {error}</div>;

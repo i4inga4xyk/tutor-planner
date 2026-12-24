@@ -72,23 +72,35 @@ export function Pips({ count, max, due }: { count: number; max: number; due: boo
 
 // ---------- clipboard + toast ----------
 
-let toastSetter: ((t: string | null) => void) | null = null;
+interface ToastMsg {
+  text: string;
+  action?: { label: string; run: () => void };
+}
+let toastSetter: ((t: ToastMsg | null) => void) | null = null;
 
 export function Toaster() {
-  const [text, setText] = useState<string | null>(null);
+  const [msg, setMsg] = useState<ToastMsg | null>(null);
   useEffect(() => {
-    toastSetter = setText;
+    toastSetter = setMsg;
     return () => { toastSetter = null; };
   }, []);
   useEffect(() => {
-    if (!text) return;
-    const t = setTimeout(() => setText(null), 1800);
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), msg.action ? 6000 : 1800);
     return () => clearTimeout(t);
-  }, [text]);
-  return text ? <div className="toast">{text}</div> : null;
+  }, [msg]);
+  if (!msg) return null;
+  return (
+    <div className="toast">
+      {msg.text}
+      {msg.action && (
+        <button className="toast-act" onClick={() => { setMsg(null); msg.action!.run(); }}>{msg.action.label}</button>
+      )}
+    </div>
+  );
 }
 
-export const toast = (text: string) => toastSetter?.(text);
+export const toast = (text: string, action?: ToastMsg["action"]) => toastSetter?.({ text, action });
 
 export async function copyText(text: string, message = "Copied"): Promise<void> {
   try {

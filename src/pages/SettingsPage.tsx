@@ -1,37 +1,26 @@
 import { useState } from "react";
 import { DEFAULT_RECEIPT_TEMPLATE, receiptLine } from "../domain/receipt";
 import { getSetting, setSetting } from "../data/settings";
-import { isTauri } from "../lib/db";
-import { today } from "../lib/time";
+import { getDb, isTauri } from "../lib/db";
+import { toLocal, today } from "../lib/time";
 import { mutate, useData } from "../lib/useData";
-import { Icon } from "../ui/Icon";
 import { toast } from "../ui/kit";
+import { BackupsPanel, BusyCalendarsPanel, GooglePanel } from "./GoogleSettings";
 
 export function SettingsPage() {
   const s = useData(async () => ({
     template: await getSetting("receipt_template"),
     reminder: await getSetting("reminder_minutes"),
-    calendarId: await getSetting("gcal_calendar_id"),
   }), []);
   if (!s) return <div className="page" />;
   return (
     <div className="page">
       <div className="toolbar"><h1>Settings</h1></div>
       <div className="scroll"><div className="content" style={{ maxWidth: 720 }}>
-        <div className="panel">
-          <h4><Icon name="sync" size={15} />Google Calendar</h4>
-          <div className="muted">
-            Lessons are copied to a separate “Lessons” calendar in your Google account, so they appear on your phone with reminders.
-            Changes you make on the phone come back here.
-          </div>
-          <div className="note warn">Google Calendar sync is the next part being built. Everything else already works without it.</div>
-          <ReminderSetting value={s.reminder} />
-        </div>
+        <GooglePanel reminder={<ReminderSetting value={s.reminder} />} />
+        <BusyCalendarsPanel />
         <ReceiptTemplate value={s.template} />
-        <div className="panel">
-          <h4>Backups</h4>
-          <div className="muted">Coming soon: the app copies its data file to a folder you choose (for example, inside Google Drive) every time it starts.</div>
-        </div>
+        <BackupsPanel />
         {!isTauri() && (
           <div className="panel">
             <h4>Preview mode</h4>
@@ -51,7 +40,15 @@ function ReminderSetting({ value }: { value: string }) {
       <div className="row" style={{ alignItems: "center" }}>
         <input type="number" min={0} max={240} value={v} style={{ width: 80, flex: "none" }}
           onChange={(e) => setV(e.target.value)}
-          onBlur={() => mutate(() => setSetting("reminder_minutes", String(Math.max(0, Number(v) || 0))))} />
+          onBlur={() => {
+            const next = String(Math.max(0, Number(v) || 0));
+            if (next === value) return;
+            // Upcoming lessons get the new reminder on the next sync.
+            void mutate(async () => {
+              await setSetting("reminder_minutes", next);
+              await (await getDb()).execute("UPDATE lessons SET dirty=1 WHERE status <> 'cancelled' AND start >= ?", [toLocal(new Date())]);
+            });
+          }} />
         <span className="muted">minutes</span>
       </div></div>
   );

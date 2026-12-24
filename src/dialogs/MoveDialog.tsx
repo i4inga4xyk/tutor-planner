@@ -6,6 +6,7 @@ import { datePart, endOf, fmtDay, fmtTime, fmtTimeRange, timePart, toDate } from
 import { TimeSelect } from "../ui/TimeSelect";
 import { mutate, useData } from "../lib/useData";
 import { Chips, DialogHead, Dot, Modal } from "../ui/kit";
+import { BusyWarning } from "../google/ui";
 
 const REASONS = ["Student asked", "I asked", "Illness", "Other"] as const;
 const shiftDays = (d: string, n: number) => toDate(addDays(parseISO(d), n));
@@ -50,6 +51,7 @@ export function MoveDialog({ lesson: l, close }: { lesson: LessonView; close: ()
       {clashes && clashes.length > 0 && (
         <div className="note warn">Overlaps with {clashes.map((c) => `${c.who} (${fmtTimeRange(c.start, c.duration_min)})`).join(", ")}.</div>
       )}
+      {date && time && <BusyWarning start={start} duration={duration} />}
       <div className="field"><label>Reason (optional)</label>
         <Chips value={reason} options={REASONS.map((r) => [r, r])} onChange={(r) => setReason(r === reason ? null : r)} />
       </div>

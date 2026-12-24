@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.local
 src-tauri/target
+
+# Tutor feedback (kept locally, contains her personal answers)
+tutor-planner-feedback*.txt

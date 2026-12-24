@@ -10,6 +10,25 @@
     "sql:allow-execute",
     "dialog:allow-save",
     "dialog:allow-open",
-    "fs:allow-write-text-file"
+    "dialog:allow-ask",
+    "fs:allow-write-text-file",
+    "fs:allow-read-file",
+    "fs:allow-write-file",
+    "fs:allow-read-dir",
+    "fs:allow-remove",
+    "fs:allow-mkdir",
+    "fs:allow-exists",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "$APPCONFIG" }, { "path": "$APPCONFIG/**" }]
+    },
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://oauth2.googleapis.com/*" },
+        { "url": "https://www.googleapis.com/*" },
+        { "url": "https://meet.googleapis.com/*" }
+      ]
+    }
   ]
 }

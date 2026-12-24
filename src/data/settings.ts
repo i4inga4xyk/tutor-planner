@@ -4,10 +4,22 @@ import { DEFAULT_RECEIPT_TEMPLATE } from "../domain/receipt";
 export const SETTING_DEFAULTS = {
   receipt_template: DEFAULT_RECEIPT_TEMPLATE,
   reminder_minutes: "10",
-  backup_dir: "",
+  /** "" = not connected, "ok", or "reconnect" (Google revoked access) */
+  google_status: "",
+  google_email: "",
+  /** space-separated scopes the user granted */
+  google_scopes: "",
   gcal_calendar_id: "",
   gcal_sync_token: "",
   gcal_last_sync: "",
+  /** JSON: events in the Lessons calendar that could not be turned into lessons */
+  gcal_unmatched: "[]",
+  /** JSON: ids of the tutor's other calendars checked for busy times */
+  gcal_busy_calendars: "[]",
+  show_busy: "0",
+  drive_folder_id: "",
+  last_backup: "",
+  last_backup_drive: "",
 };
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

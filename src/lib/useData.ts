@@ -11,10 +11,17 @@ export function changed(): void {
   listeners.forEach((l) => l());
 }
 
+/** Runs fn after every change (used to schedule a Google sync). */
 const subscribe = (l: () => void) => {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+  };
 };
+
+export function onChanged(fn: () => void): () => void {
+  return subscribe(fn);
+}
 
 export function useData<T>(load: () => Promise<T>, deps: unknown[]): T | undefined {
   const v = useSyncExternalStore(subscribe, () => version);

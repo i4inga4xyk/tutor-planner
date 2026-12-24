@@ -11,6 +11,7 @@ import { mutate, useData } from "../lib/useData";
 import { Icon } from "../ui/Icon";
 import { Chips, DialogHead, Modal, Seg, toast } from "../ui/kit";
 import { openDialog } from "../ui/nav";
+import { BusyWarning } from "../google/ui";
 
 export interface NewLessonPreset {
   date?: string;
@@ -122,6 +123,7 @@ function NewLessonDialog({ preset, close }: { preset: NewLessonPreset; close: ()
       {owner && repeat === "once" && date && time && (
         <div className="small muted">{fmtDayYear(`${date}T${time}`)} · {fmtTimeRange(`${date}T${time}`, dur)} · {priceCents !== null ? money(priceCents) : "?"}</div>
       )}
+      {date && time && <BusyWarning start={`${date}T${time}`} duration={dur} />}
       {owner && repeat !== "once" && !until && <div className="small muted">Lessons are filled in about 6 months ahead and keep extending automatically.</div>}
       <div className="dlg-foot">
         <button className="btn" onClick={close}>Cancel</button>

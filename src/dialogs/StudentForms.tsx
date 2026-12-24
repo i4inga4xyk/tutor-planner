@@ -5,6 +5,7 @@ import { dollars, parseMoney } from "../lib/money";
 import { mutate, useData } from "../lib/useData";
 import { Chips, DialogHead, Modal, Seg } from "../ui/kit";
 import { navigate, openDialog } from "../ui/nav";
+import { CreateMeetButton } from "../google/ui";
 
 export const openStudentForm = (s?: Student) =>
   openDialog((close) => <StudentForm student={s} close={close} />);
@@ -80,7 +81,10 @@ function StudentForm({ student: s, close }: { student?: Student; close: () => vo
             <span className="muted">unpaid lessons</span></div></div>
       </div>
       <div className="field"><label>Google Meet link (permanent)</label>
-        <input value={f.meet_link} onChange={(e) => set("meet_link", e.target.value)} placeholder="https://meet.google.com/…" /></div>
+        <div className="row" style={{ alignItems: "center" }}>
+          <input value={f.meet_link} onChange={(e) => set("meet_link", e.target.value)} placeholder="https://meet.google.com/…" />
+          {!f.meet_link && <CreateMeetButton onCreated={(url) => set("meet_link", url)} />}
+        </div></div>
       <div className="field"><label>Contact</label>
         <input value={f.contact} onChange={(e) => set("contact", e.target.value)} placeholder="Phone, email, Telegram…" /></div>
       <div className="field"><label>About</label>
@@ -121,7 +125,10 @@ function GroupForm({ group: g, close }: { group?: GroupWithMembers; close: () =>
           <Chips value={duration} options={[[45, "45 min"], [60, "60 min"], [90, "90 min"]]} onChange={setDuration} /></div>
       </div>
       <div className="field"><label>Google Meet link (permanent)</label>
-        <input value={meet} onChange={(e) => setMeet(e.target.value)} placeholder="https://meet.google.com/…" /></div>
+        <div className="row" style={{ alignItems: "center" }}>
+          <input value={meet} onChange={(e) => setMeet(e.target.value)} placeholder="https://meet.google.com/…" />
+          {!meet && <CreateMeetButton onCreated={setMeet} />}
+        </div></div>
       <div className="field"><label>Students</label>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, maxHeight: 180, overflow: "auto" }}>
           {students?.map((s) => (

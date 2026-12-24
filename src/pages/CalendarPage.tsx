@@ -8,6 +8,9 @@ import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/classic/theme.css";
 import "@fullcalendar/react/themes/classic/palette.css";
 import { lessonsInRange, moveLesson, toRescheduleList } from "../data/lessons";
+import { getSetting, setSetting } from "../data/settings";
+import { busyBetween, busyCalendarIds, busyOverlaps } from "../google/busy";
+import { useGoogleOn } from "../google/runner";
 import { tint } from "../data/students";
 import type { LessonView } from "../data/types";
 import { datePart, endOf, fmtDay, fmtTime, fmtTimeRange, timePart, toLocal } from "../lib/time";
@@ -16,11 +19,13 @@ import { isUnmarked, openLesson } from "../dialogs/LessonDialog";
 import { openNewLesson } from "../dialogs/NewLessonDialog";
 import { MoveDialog } from "../dialogs/MoveDialog";
 import { Icon } from "../ui/Icon";
-import { Dot, Seg } from "../ui/kit";
+import { Dot, Seg, toast } from "../ui/kit";
 import { navigate, openDialog } from "../ui/nav";
 import { SyncStatus } from "./SyncStatus";
 
 type View = "timeGridWeek" | "dayGridMonth";
+
+const minutesBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 60000);
 
 const statusClass = (l: LessonView) => (isUnmarked(l) ? "review" : l.status);
 const statusMark = (l: LessonView) =>
@@ -59,8 +64,22 @@ export function CalendarPage() {
 
   const lessons = useData(async () => (range ? lessonsInRange(range.from, range.to) : []), [range?.from, range?.to]);
   const pending = useData(() => toRescheduleList(), []);
+  const googleOn = useGoogleOn();
+  const showBusy = useData(async () => (await getSetting("show_busy")) === "1", []);
+  const busy = useData(
+    async () => (googleOn && showBusy && range ? busyBetween(range.from, range.to).catch(() => []) : []),
+    [googleOn, showBusy, range?.from, range?.to],
+  );
 
-  const events = useMemo<EventInput[]>(() => (lessons ?? []).map((l) => ({
+  const toggleBusy = async () => {
+    if (!showBusy && !(await busyCalendarIds()).length) {
+      toast("Choose your calendars in Settings → Google first");
+      return;
+    }
+    await mutate(() => setSetting("show_busy", showBusy ? "0" : "1"));
+  };
+
+  const events = useMemo<EventInput[]>(() => (lessons ?? []).map((l): EventInput => ({
     id: String(l.id),
     start: l.start,
     end: endOf(l.start, l.duration_min),
@@ -68,17 +87,33 @@ export function CalendarPage() {
     color: "transparent",
     editable: l.status !== "cancelled",
     extendedProps: { lesson: l },
-  })), [lessons]);
+  })).concat((busy ?? []).map((b, i): EventInput => ({
+    id: `busy${i}`,
+    start: b.start,
+    end: b.end,
+    display: "background",
+    classNames: ["busy-bg"],
+    extendedProps: { busy: true },
+  }))), [lessons, busy]);
 
   const given = lessons?.filter((l) => l.status === "given").length ?? 0;
   const active = lessons?.filter((l) => l.status !== "cancelled").length ?? 0;
   const unmarked = lessons?.filter(isUnmarked).length ?? 0;
 
-  const onChange = async (info: { event: { id: string; start: Date | null; end: Date | null }; revert: () => void }) => {
+  type Changed = { start: Date | null; end: Date | null; id: string };
+  const onChange = async (info: { event: Changed; oldEvent: Changed; revert: () => void }) => {
     const { start, end } = info.event;
     if (!start || !end) return info.revert();
+    const id = Number(info.event.id);
     const minutes = Math.round((end.getTime() - start.getTime()) / 60000);
-    await mutate(() => moveLesson(Number(info.event.id), toLocal(start), minutes));
+    const before = (await lessonsInRange(toLocal(info.oldEvent.start!), toLocal(info.oldEvent.end!))).find((l) => l.id === id);
+    await mutate(() => moveLesson(id, toLocal(start), minutes));
+    const clash = await busyOverlaps(toLocal(start), minutes);
+    if (clash.length && before)
+      toast(`Overlaps a busy time in your calendar (${clash.map((b) => fmtTimeRange(b.start, minutesBetween(b.start, b.end))).join(", ")})`, {
+        label: "Undo",
+        run: () => void mutate(() => moveLesson(id, before.start, before.duration_min, before.move_reason)),
+      });
   };
 
   return (
@@ -107,6 +142,12 @@ export function CalendarPage() {
               </div>
             )}
           </span>
+        )}
+        {googleOn && (
+          <button className={`btn ${showBusy ? "toggled" : ""}`} onClick={toggleBusy}
+            title="Show busy times from your other Google calendars (no details, just busy)">
+            <Icon name="cal" size={14} />Busy times
+          </button>
         )}
         <SyncStatus />
         <button className="btn pri" onClick={() => openNewLesson()}><Icon name="plus" size={14} />New lesson</button>
@@ -138,10 +179,11 @@ export function CalendarPage() {
           dayHeaderFormat={view === "timeGridWeek" ? { weekday: "short", day: "numeric" } : { weekday: "short" }}
           events={events}
           eventContent={(arg: EventDisplayInfo) => {
+            if (arg.event.extendedProps.busy) return arg.view.type === "dayGridMonth" ? null : <span className="busy-label">Busy</span>;
             const l = arg.event.extendedProps.lesson as LessonView;
             return arg.view.type === "dayGridMonth" ? <MonthChip l={l} /> : <LessonBlock l={l} />;
           }}
-          eventClick={(info) => openLesson(Number(info.event.id))}
+          eventClick={(info) => { if (!info.event.extendedProps.busy) openLesson(Number(info.event.id)); }}
           eventDrop={onChange}
           eventResize={onChange}
           select={(info) => {
