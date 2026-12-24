@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutor Planner — first look</title>
+<style>
+:root{
+  --ink:#1d2430; --ink-2:#566070; --ink-3:#8a93a0; --line:#e5e7eb; --line-2:#f0f1f3;
+  --bg:#f5f6f8; --accent:#4f46e5; --accent-soft:#eef0ff; --accent-line:#c9ccfb;
+  --good:#1f7a45; --good-bg:#e6f5ec; --warn:#8a5a00; --warn-bg:#fff1d6; --warn-c:#f2a600;
+  --bad:#b42318; --bad-bg:#fde8e8;
+  --s1:#257de0; --s2:#f47230;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#262a33;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0 0 54px 0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#deck{width:1280px;height:720px;position:relative;flex:none;transform-origin:center center}
+.slide{position:absolute;inset:0;background:var(--bg);border-radius:14px;padding:28px 48px 26px;display:none;flex-direction:column;overflow:hidden}
+.slide.on{display:flex}
+.slide-head{margin-bottom:16px;flex:none}
+.kicker{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.slide-head h2{margin:3px 0 4px;font-size:26px;letter-spacing:-.01em}
+.slide-head p{margin:0;font-size:14.5px;color:var(--ink-2);max-width:980px;line-height:1.45}
+.slide-body{flex:1;min-height:0;display:flex;gap:24px}
+.points{width:236px;flex:none;display:flex;flex-direction:column;gap:14px;padding-top:2px}
+.pt{display:flex;gap:10px;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.pt b{color:var(--ink)}
+.num,.pin{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.pin{position:absolute;z-index:20;box-shadow:0 0 0 3px #fff,0 2px 8px rgba(0,0,0,.25)}
+.ic{display:inline-block;vertical-align:middle;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+i[data-i]{font-style:normal;display:inline-flex}
+
+/* ---------- app chrome ---------- */
+.win{position:relative;background:#fff;border-radius:10px;box-shadow:0 12px 34px rgba(20,30,50,.16),0 0 0 1px rgba(20,30,50,.08);overflow:hidden;display:flex;flex-direction:column;font-size:12px;flex:1;min-width:0}
+.tb{height:28px;display:flex;align-items:center;padding-left:12px;background:#eef0f3;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-2);gap:8px;flex:none}
+.tb .logo{width:14px;height:14px;border-radius:4px;background:var(--accent)}
+.sample{font-size:9.5px;padding:1px 7px;border-radius:8px;background:#fff3d6;color:#8a5a00;font-weight:600}
+.tb .ctl{margin-left:auto;display:flex;color:var(--ink-3)}
+.tb .ctl span{width:40px;text-align:center;line-height:28px;font-size:11px}
+.app{display:flex;flex:1;min-height:0}
+.rail{width:56px;background:#fafbfc;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:8px;gap:2px;flex:none}
+.rail a{width:48px;padding:6px 0 5px;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;color:var(--ink-2)}
+.rail a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.rail a.last{margin-top:auto;margin-bottom:8px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.toolbar{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);flex:none}
+.h-title{font-size:15px;font-weight:650}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:26px;padding:0 10px;border-radius:6px;border:1px solid #dcdfe4;background:#fff;font-size:11.5px;color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.good{background:#1f8a4c;border-color:#1f8a4c;color:#fff;font-weight:600}
+.btn.danger{color:var(--bad);border-color:#f3c4c0}
+.btn.icon{padding:0 6px}
+.btn.lg{height:32px;padding:0 14px;font-size:12.5px}
+.seg{display:inline-flex;border:1px solid #dcdfe4;border-radius:6px;overflow:hidden;background:#fff}
+.seg span{padding:4px 10px;font-size:11.5px;border-left:1px solid #eceef1}
+.seg span:first-child{border-left:0}
+.seg span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sync{font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:4px}
+.sync .ok{width:7px;height:7px;border-radius:50%;background:#22a05a}
+.grow{flex:1}
+.search{height:26px;width:190px;border:1px solid #dcdfe4;border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--ink-3);font-size:11.5px}
+
+/* ---------- week ---------- */
+.wk{display:flex;flex:1;min-height:0}
+.cal{flex:1;display:flex;flex-direction:column;min-width:0;--hh:38px}
+.cal-head{display:grid;grid-template-columns:40px repeat(7,1fr);border-bottom:1px solid var(--line);height:38px;flex:none}
+.cal-head div{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;gap:1px}
+.cal-head b{font-size:14px;color:var(--ink);font-weight:600;letter-spacing:0;width:24px;height:22px;display:flex;align-items:center;justify-content:center}
+.cal-head .today{color:var(--accent);font-weight:700}
+.cal-head .today b{background:var(--accent);color:#fff;border-radius:50%;width:24px;height:24px;font-size:12.5px}
+.cal-body{display:grid;grid-template-columns:40px repeat(7,1fr);position:relative;flex:1}
+.hours div{height:var(--hh);font-size:9.5px;color:var(--ink-3);text-align:right;padding-right:6px;transform:translateY(-6px)}
+.hours div:first-child{visibility:hidden}
+.col{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hh) - 1px),#eef0f2 calc(var(--hh) - 1px),#eef0f2 var(--hh))}
+.col.past{background-color:#fafafb}
+.ev{position:absolute;left:3px;right:3px;border-radius:5px;border-left:3px solid var(--c);background:var(--b);padding:3px 18px 3px 5px;overflow:hidden;font-size:10.5px;line-height:1.3}
+.ev .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .t{color:var(--ink-2);font-size:9.5px;white-space:nowrap}
+.ev .st{position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800}
+.ev.given .st{background:#1f8a4c;color:#fff}
+.ev.review{outline:1.5px dashed #d08a00;outline-offset:-1.5px}
+.ev.review .st{background:var(--warn-c);color:#fff}
+.ev.cancel{background:repeating-linear-gradient(135deg,#f1f2f4 0 4px,#fff 4px 8px);border-left-color:#c3c7cf;color:var(--ink-3)}
+.ev.cancel .n{text-decoration:line-through}
+.ev.cancel .t{color:var(--ink-3)}
+.ev.hl{box-shadow:0 0 0 2px var(--accent),0 6px 16px rgba(79,70,229,.35);z-index:4}
+.now{position:absolute;left:0;right:0;height:2px;background:#e5484d;z-index:3}
+.now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e5484d}
+.side{width:206px;border-left:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:8px;background:#fcfcfd;flex:none;overflow:hidden}
+.side h4{margin:4px 0 0;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.count{background:var(--warn-c);color:#fff;border-radius:8px;font-size:9.5px;padding:0 6px;letter-spacing:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:11px}
+.card .who{display:flex;align-items:center;gap:6px;font-weight:600}
+.card .sub{color:var(--ink-3);font-size:10px;margin-top:1px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
+.mini-btns{display:flex;gap:4px;margin-top:6px}
+.mini-btns span{flex:1;text-align:center;font-size:10px;padding:3px 0;border-radius:5px;border:1px solid var(--line);white-space:nowrap}
+.mini-btns .g{background:var(--good-bg);border-color:#bfe5cf;color:var(--good);font-weight:600}
+.mini-btns .a{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+.sumbar{height:30px;border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 12px;font-size:11px;color:var(--ink-2);flex:none;background:#fcfcfd}
+.sumbar b{color:var(--ink)}
+.sumbar .sep{width:1px;height:12px;background:var(--line)}
+
+/* ---------- month ---------- */
+.month{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:24px repeat(5,1fr);min-height:0}
+.month .dow{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line)}
+.mc{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 4px;overflow:hidden;display:flex;flex-direction:column;gap:2px;min-height:0}
+.mc:nth-child(7n){border-right:0}
+.mc .dn{font-size:10.5px;font-weight:600;margin-bottom:1px}
+.mc.out .dn{color:#b9bec7}
+.mc.past{background:#fafafb}
+.mc.today .dn span{background:var(--accent);color:#fff;border-radius:9px;padding:0 6px}
+.mc.off{background:repeating-linear-gradient(135deg,#f3f4f6 0 5px,#fff 5px 10px)}
+.offlbl{font-size:9.5px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 4px;align-self:flex-start}
+.chip{font-size:9.5px;display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden;border-radius:3px;padding:0 3px;line-height:13px}
+.chip .tm{color:var(--ink-3)}
+.chip.x{color:var(--ink-3)}
+.chip.x .nm{text-decoration:line-through}
+.chip.m .nm::after{content:" ↪";color:var(--ink-3)}
+
+/* ---------- dialogs / forms ---------- */
+.dlg{background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(20,30,50,.18),0 0 0 1px rgba(20,30,50,.07);padding:16px 18px;font-size:12px}
+.dlg h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px}
+.dlg .subt{color:var(--ink-3);font-size:11.5px;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field>label,.lbl{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+.input{height:28px;border:1px solid #d9dce2;border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:12px;background:#fff;gap:6px;white-space:nowrap}
+.input.focus{border-color:var(--accent);box-shadow:0 0 0 3px #e3e5ff}
+.input .muted{color:var(--ink-3)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chips span{padding:3px 10px;border-radius:14px;border:1px solid var(--line);font-size:11px;background:#fff;white-space:nowrap}
+.chips span.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.hr{height:1px;background:var(--line);margin:10px 0}
+.check{display:flex;align-items:center;gap:7px;font-size:12px}
+.box{width:15px;height:15px;border-radius:4px;border:1.5px solid #c3c7cf;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.box.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.radio{width:15px;height:15px;border-radius:50%;border:1.5px solid #c3c7cf;flex:none;display:inline-block}
+.radio.on{border:4.5px solid var(--accent)}
+.note{font-size:11px;color:var(--ink-2);background:#f6f7f9;border-radius:6px;padding:7px 9px;line-height:1.4}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.good{background:var(--good-bg);color:var(--good)}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.days{display:flex;gap:4px}
+.days span{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10.5px}
+.days span.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.cap{font-size:13px;line-height:1.45;color:var(--ink-2);margin-top:12px}
+.cap b{color:var(--ink)}
+.colhead{font-size:12px;font-weight:700;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+
+/* ---------- popover ---------- */
+.scrim{position:absolute;inset:28px 0 0 0;background:rgba(20,25,35,.22);z-index:5}
+.pop{position:absolute;z-index:6;width:370px;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:14px 16px;font-size:12px}
+.pop .line{display:flex;align-items:center;gap:8px;color:var(--ink-2);margin-top:5px}
+.link{flex:1;white-space:nowrap;height:28px;border:1px solid #d9dce2;border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:11.5px;color:#1a56c4;background:#fafbff}
+
+/* ---------- tables ---------- */
+table.t{width:100%;border-collapse:collapse;font-size:11.5px}
+.t th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:650;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td{padding:7px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+.t .r{text-align:right;font-variant-numeric:tabular-nums}
+.t.c td,.t.c th{padding:7px 6px}
+.t tr.total td{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+.badge{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.badge.due{background:var(--warn-bg);color:var(--warn)}
+.badge.ok{background:var(--good-bg);color:var(--good)}
+.badge.no{background:var(--bad-bg);color:var(--bad)}
+.badge.gr{background:#f0f1f3;color:var(--ink-2)}
+.pips{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}
+.pips i{width:6px;height:11px;border-radius:2px;background:#e6e8ec}
+.pips i.f{background:#9aa3b2}
+.pips.due i.f{background:var(--warn-c)}
+.av{width:24px;height:24px;border-radius:50%;background:var(--b);border:1.5px solid var(--c);display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;color:var(--ink);flex:none}
+.nm-cell{display:flex;align-items:center;gap:8px;font-weight:600}
+
+/* ---------- tiles / charts ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.kpi .k{font-size:10.5px;color:var(--ink-3);font-weight:600}
+.kpi .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .d{font-size:10.5px;color:var(--ink-2);margin-top:1px}
+.panel{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;min-height:0}
+.panel h5{margin:0 0 6px;font-size:12px;font-weight:650;display:flex;align-items:center;gap:10px}
+.legend{display:flex;gap:12px;font-size:10.5px;color:var(--ink-2);font-weight:400}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+svg .ax{font-size:9.5px;fill:#8a93a0;font-family:inherit}
+svg .lb{font-size:10.5px;fill:#1d2430;font-family:inherit}
+svg .vl{font-size:10px;fill:#566070;font-family:inherit;font-variant-numeric:tabular-nums}
+svg .bar{cursor:pointer;transition:opacity .1s}
+svg .bar:hover{opacity:.78}
+#tt{position:fixed;z-index:100;pointer-events:none;background:#1d2430;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;display:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* ---------- phone ---------- */
+.phone{width:262px;height:540px;border-radius:38px;background:#15181e;padding:10px;box-shadow:0 18px 40px rgba(0,0,0,.25);flex:none;position:relative}
+.screen{width:100%;height:100%;border-radius:30px;background:#fff;overflow:hidden;position:relative;font-size:11px}
+.sbar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:11px;font-weight:600}
+.notif{position:absolute;top:34px;left:8px;right:8px;background:rgba(245,246,248,.97);border-radius:14px;padding:9px 11px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:3}
+.notif .ap{font-size:9.5px;color:var(--ink-3);display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.agenda{padding:96px 12px 0}
+.ag-day{font-size:10.5px;font-weight:700;color:var(--ink-2);margin:10px 0 5px}
+.ag-ev{display:flex;gap:8px;margin-bottom:5px;align-items:stretch}
+.ag-ev .tm{width:38px;font-size:10px;color:var(--ink-3);padding-top:4px;flex:none}
+.ag-ev .bx{flex:1;border-radius:7px;padding:5px 8px;color:#fff;font-size:10.5px;font-weight:600;line-height:1.3}
+.ag-ev .bx small{display:block;font-weight:400;opacity:.9;font-size:9.5px}
+.flow{display:flex;align-items:center;gap:10px}
+.flow .node{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;text-align:center;line-height:1.35;width:150px}
+.flow .node b{display:block;font-size:12.5px}
+.flow .arr{color:var(--accent);font-size:20px}
+
+/* ---------- intro slides ---------- */
+.cover{background:linear-gradient(135deg,#eef0ff 0%,#f7f7fb 55%,#fff7ef 100%)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+.tile .ti{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.tile h3{margin:0 0 6px;font-size:16px}
+.tile p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}
+.toc a{font-size:13.5px;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;display:flex;gap:10px;cursor:pointer}
+.toc a:hover{background:#fff}
+.toc a span{color:var(--ink-3);width:18px;text-align:right}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;flex:1;min-height:0}
+.q label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;line-height:1.35}
+.q label small{font-weight:400;color:var(--ink-3)}
+.q textarea{width:100%;height:38px;border:1px solid #d6d9df;border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px;resize:none;background:#fff}
+.q textarea:focus,#notes textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #e3e5ff}
+
+/* ---------- presenter controls ---------- */
+#bar{position:fixed;left:0;right:0;bottom:0;height:54px;display:flex;align-items:center;gap:12px;padding:0 18px;color:#cfd3da;font-size:13px}
+#bar button{background:#3a3f4a;color:#fff;border:0;border-radius:8px;height:34px;padding:0 14px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#bar button:hover{background:#4a505d}
+#bar button.hasnote{background:#4f46e5}
+#bar .ttl{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#notes{position:fixed;right:18px;bottom:64px;width:360px;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:14px;display:none;z-index:50}
+#notes.open{display:block}
+#notes h4{margin:0 0 2px;font-size:14px}
+#notes p{margin:0 0 8px;font-size:12px;color:var(--ink-3)}
+#notes textarea{width:100%;height:150px;border:1px solid #d6d9df;border-radius:8px;padding:9px;font:inherit;font-size:13px;resize:vertical}
+#notes .saved{font-size:11px;color:var(--ink-3);margin-top:6px}
+
+.fromlast{background:#fffbea;border:1px solid #f1e2a6;border-radius:8px;padding:7px 10px;font-size:11.5px;line-height:1.45;color:#4d3f00}
+.fromlast .lbl{color:#8a6d00}
+.ta{border:1px solid #d9dce2;border-radius:6px;padding:7px 8px;font-size:12px;line-height:1.45;min-height:50px;background:#fff}
+.ta.focus{border-color:var(--accent);box-shadow:0 0 0 3px #e3e5ff}
+.caret{display:inline-block;width:1px;height:13px;background:var(--ink);vertical-align:-2px;margin-left:1px}
+.nh{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line-2);font-size:11.5px;line-height:1.4}
+.nh:last-child{border-bottom:0}
+.nh b{width:44px;flex:none}
+.nh span{color:var(--ink-2)}
+.rs{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:12px}
+.muted{color:var(--ink-3)}
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}
+.ck{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.ck b{color:var(--ink)}
+.ck .tick{flex:none;width:24px;height:24px;border-radius:50%;background:var(--good-bg);color:var(--good);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.tech{display:flex;gap:14px;flex:1;min-height:0;align-items:flex-start}
+.tcol{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:11.8px;line-height:1.48;color:var(--ink-2);overflow:hidden}
+.tcol h3{margin:0 0 6px;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.tcol ol,.tcol ul{margin:0;padding-left:18px}
+.tcol li{margin-bottom:5px}
+.tcol b{color:var(--ink)}
+.tcol code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;background:#f1f2f5;padding:1px 4px;border-radius:4px;color:var(--ink);white-space:nowrap}
+.tcol code.u{white-space:normal;word-break:break-all}
+.warnbox{margin-top:5px;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:6px 8px;font-size:11.2px}
+.warnbox b{color:var(--warn)}
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c3 .2 5 2.2 5 5.3"/></symbol>
+  <symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c-.6-1.6-2.4-2.5-4.5-2.5-2.5 0-4.5 1.3-4.5 3.3 0 4.6 9.5 2.4 9.5 7.2 0 2-2 3.5-5 3.5-2.3 0-4.3-1-5-2.8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10.5l6-3.5v10l-6-3.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+</svg>
+
+<div id="stage"><div id="deck">
+
+<!-- ======================= COVER ======================= -->
+<section class="slide cover" data-key="cover" data-title="Welcome">
+  <div style="display:flex;gap:56px;flex:1;align-items:center">
+    <div style="flex:1.1">
+      <div class="kicker">Second look · updated after your feedback</div>
+      <h1 style="font-size:46px;margin:10px 0 12px;letter-spacing:-.02em;line-height:1.08">Tutor Planner</h1>
+      <p style="font-size:18px;line-height:1.5;color:var(--ink-2);margin:0 0 26px;max-width:520px">
+        Your own lesson calendar, built around how you actually work: lessons that move all the time,
+        payments after every few lessons, and notes about where you stopped.
+      </p>
+      <div class="dlg" style="max-width:520px;font-size:13.5px;line-height:1.6;padding:16px 20px">
+        <b style="font-size:14px">How to use this presentation</b>
+        <div style="margin-top:6px;color:var(--ink-2)">
+          • Use the <b>← →</b> arrow keys or the buttons at the bottom to move between screens.<br>
+          • Every screen still has a <b>✎ Notes</b> button, if anything comes to mind.<br>
+          • Screen 15 sums up <b>what changed after your feedback</b>. The last screen is technical setup for the developer.<br>
+          • Names and numbers are made up.
+        </div>
+      </div>
+    </div>
+    <div style="flex:.9">
+      <div class="lbl" style="margin-bottom:8px;padding-left:10px">What's inside</div>
+      <div class="toc" id="toc"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= OVERVIEW ======================= -->
+<section class="slide" data-key="overview" data-title="What it does">
+  <div class="slide-head">
+    <div class="kicker">The big picture</div>
+    <h2>What the app does</h2>
+    <p>Something like Google Calendar, but simpler, made only for lessons, and it also keeps track of who has paid.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile"><div class="ti"><i data-i="cal" data-s="20"></i></div><h3>Calendar</h3><p>Week and month views of all your lessons, 9 AM – 9 PM, every day. Drag a lesson to move it. Set up a regular weekly schedule once, and the app fills in the coming weeks.</p></div>
+    <div class="tile"><div class="ti"><i data-i="edit" data-s="20"></i></div><h3>Lessons and notes</h3><p>After a lesson, mark it <b>given</b> and write where you stopped and the homework. That note shows up on the <b>next lesson</b> with that student.</p></div>
+    <div class="tile"><div class="ti"><i data-i="dollar" data-s="20"></i></div><h3>Who owes what</h3><p>Shows how many unpaid lessons each student has. Each student has their own “payment due” number, for example after 6 or 8 lessons.</p></div>
+    <div class="tile"><div class="ti"><i data-i="receipt" data-s="20"></i></div><h3>Payments and receipts</h3><p>Cash or card for every payment. A <b>receipt line</b> you copy with one click, and a clear list of <b>receipts you still need to send</b>.</p></div>
+    <div class="tile"><div class="ti"><i data-i="chart" data-s="20"></i></div><h3>Stats</h3><p>Income over the year, hours taught, your busiest days, who cancels the most.</p></div>
+    <div class="tile"><div class="ti"><i data-i="phone" data-s="20"></i></div><h3>On your phone, both ways</h3><p>Lessons appear in Google Calendar with a reminder 10 minutes before. Move or add a lesson on the phone and the computer updates too.</p></div>
+  </div>
+  <div class="note" style="margin-top:18px;font-size:13px;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);padding:12px 14px">
+    <i data-i="shield" data-s="20" style="color:var(--accent)"></i>
+    <span>It's a normal <b>Windows program</b> on your computer. It works without internet (Google Calendar catches up when you're back online). Your data stays on your PC, and the app makes a <b>backup copy automatically</b> to a folder you choose, such as Google Drive.</span>
+  </div>
+</section>
+
+<!-- ======================= WEEK ======================= -->
+<section class="slide" data-key="week" data-title="Main screen — the week">
+  <div class="slide-head">
+    <div class="kicker">Main screen</div>
+    <h2>Your week at a glance</h2>
+    <p>This is what you see when you open the app. Only your lessons, nothing else. Each student has their own color.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="cal"></nav>
+        <div class="main">
+          <div class="toolbar">
+            <span class="btn icon"><i data-i="left" data-s="14"></i></span><span class="btn icon"><i data-i="right" data-s="14"></i></span>
+            <span class="btn">Today</span>
+            <span class="h-title" style="margin-left:4px">Jan 11 – 17, 2027</span>
+            <span class="seg" style="margin-left:8px"><span class="on">Week</span><span>Month</span></span>
+            <span class="grow"></span>
+            <span class="sync"><span class="ok"></span>Synced with Google · 1 min ago</span>
+            <span class="btn pri"><i data-i="plus" data-s="13"></i>New lesson</span>
+          </div>
+          <div class="wk"><div class="cal" data-week></div></div>
+          <div class="sumbar">
+            <span>This week: <b>14 lessons</b></span><span class="sep"></span>
+            <span><b>6</b> given</span><span><b>2</b> not marked</span><span><b>6</b> upcoming</span><span class="sep"></span>
+            <span>Earned so far: <b>$270</b></span>
+          </div>
+        </div>
+      </div>
+      <span class="pin" id="pin-w1">1</span>
+      <span class="pin" id="pin-w2">2</span>
+      <span class="pin" id="pin-w3">3</span>
+      <span class="pin" style="left:600px;top:36px">4</span>
+      <span class="pin" style="left:551px;top:554px">5</span>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Given lessons</b> have a green ✓. A striped lesson was cancelled.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>A “?” means not marked yet.</b> This is a past lesson you haven't marked. Click it to mark it as given.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>Drag a lesson to move it.</b> “↪ moved” shows a lesson that was moved here.</div></div>
+      <div class="pt"><span class="num">4</span><div><b>Google sync.</b> Changes go to your phone and come back from it automatically.</div></div>
+      <div class="pt"><span class="num">5</span><div><b>Week summary.</b> How busy the week is and how much you've earned so far.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MONTH ======================= -->
+<section class="slide" data-key="month" data-title="Month view">
+  <div class="slide-head">
+    <div class="kicker">Calendar</div>
+    <h2>Month view</h2>
+    <p>For planning ahead: you can see holidays, busy weeks and gaps in the whole month. Click any day to open that week.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="cal"></nav>
+        <div class="main">
+          <div class="toolbar">
+            <span class="btn icon"><i data-i="left" data-s="14"></i></span><span class="btn icon"><i data-i="right" data-s="14"></i></span>
+            <span class="btn">Today</span>
+            <span class="h-title" style="margin-left:4px">January 2027</span>
+            <span class="seg" style="margin-left:8px"><span>Week</span><span class="on">Month</span></span>
+            <span class="grow"></span>
+            <span class="sync"><span class="ok"></span>Synced with Google · 1 min ago</span>
+            <span class="btn pri"><i data-i="plus" data-s="13"></i>New lesson</span>
+          </div>
+          <div class="month" data-month></div>
+          <div class="sumbar">
+            <span>January: <b>52 lessons</b> planned</span><span class="sep"></span>
+            <span><b>3</b> cancelled</span><span><b>4</b> moved</span><span class="sep"></span>
+            <span>Expected income: <b>$2,040</b></span>
+          </div>
+        </div>
+      </div>
+      <span class="pin" style="left:146px;top:112px">1</span>
+      <span class="pin" style="left:410px;top:291px">2</span>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Time off.</b> Mark a vacation or holiday once. Lessons in those days are cancelled and wait in a “to reschedule” list.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>Changes are easy to spot.</b> Cancelled lessons are crossed out, and moved ones have a ↪ arrow.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= LESSON DETAILS ======================= -->
+<section class="slide" data-key="lesson" data-title="A lesson up close">
+  <div class="slide-head">
+    <div class="kicker">Calendar</div>
+    <h2>Clicking a lesson</h2>
+    <p>Everything about one lesson in one place: the student's Meet link, and your note from the last lesson with them.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="cal"></nav>
+        <div class="main">
+          <div class="toolbar">
+            <span class="btn icon"><i data-i="left" data-s="14"></i></span><span class="btn icon"><i data-i="right" data-s="14"></i></span>
+            <span class="btn">Today</span>
+            <span class="h-title" style="margin-left:4px">Jan 11 – 17, 2027</span>
+            <span class="seg" style="margin-left:8px"><span class="on">Week</span><span>Month</span></span>
+            <span class="grow"></span>
+            <span class="sync"><span class="ok"></span>Synced with Google · 1 min ago</span>
+            <span class="btn pri"><i data-i="plus" data-s="13"></i>New lesson</span>
+          </div>
+          <div class="wk"><div class="cal" data-week data-hl="emma-thu"></div></div>
+          <div class="sumbar"><span>This week: <b>14 lessons</b></span></div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="pop" style="left:150px;top:40px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="dot" style="--c:#3b82f6;width:11px;height:11px"></span>
+          <b style="font-size:15px">Emma Wilson</b><span class="badge gr">Individual · 60 min</span>
+          <span class="grow"></span><i data-i="x" data-s="15" style="color:var(--ink-3)"></i>
+        </div>
+        <div class="line"><i data-i="clock" data-s="14"></i>Thu, Jan 14 · <b style="color:var(--ink)">5:30 – 6:30 PM</b></div>
+        <div class="line" style="font-size:11px"><i data-i="move" data-s="14"></i>Moved from Wed, Jan 13 at 3:00 PM · student asked</div>
+        <div class="fromlast" style="margin-top:10px">
+          <div class="lbl">From last lesson · Mon, Jan 11</div>
+          <div style="margin-top:2px"><b>Stopped at:</b> Unit 7, p. 42<br><b>Homework:</b> ex. 3–5</div>
+        </div>
+        <div class="hr"></div>
+        <div class="lbl" style="margin-bottom:5px">Google Meet · Emma's permanent link</div>
+        <div style="display:flex;gap:6px"><span class="link"><i data-i="video" data-s="14"></i>meet.google.com/kqw-xnbe-tpa</span><span class="btn"><i data-i="copy" data-s="13"></i>Copy</span></div>
+        <div class="btn" style="margin-top:6px;width:100%"><i data-i="msg" data-s="13"></i>Copy invitation for Emma</div>
+        <div class="hr"></div>
+        <div class="row" style="align-items:flex-start">
+          <div><div class="lbl">Price</div><div class="input" style="margin-top:4px;width:90px">$ 40</div></div>
+          <div><div class="lbl">Payment</div><div style="margin-top:8px"><span class="badge gr">3 of 8 unpaid lessons</span></div></div>
+        </div>
+        <div class="foot" style="justify-content:stretch">
+          <span class="btn good" style="flex:1.2"><i data-i="check" data-s="13"></i>Mark as given…</span>
+          <span class="btn" style="flex:1">Move…</span>
+          <span class="btn danger" style="flex:1">Cancel…</span>
+        </div>
+      </div>
+      <span class="pin" style="left:496px;top:150px">1</span>
+      <span class="pin" style="left:496px;top:240px">2</span>
+      <span class="pin" style="left:496px;top:410px">3</span>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>From last lesson.</b> The note you wrote last time (where you stopped, homework) is right here when the lesson starts.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>The student's permanent Meet link.</b> You enter it once when adding the student. Copy it or the ready-made invitation with one click.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>“Mark as given…”</b> opens a small note form. See the next screen.</div></div>
+      <div class="pt"><div style="padding-left:32px">You can also change the price of a single lesson without changing the student's usual rate.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= LESSON NOTES ======================= -->
+<section class="slide" data-key="notes" data-title="Lesson notes">
+  <div class="slide-head">
+    <div class="kicker">New · from your feedback</div>
+    <h2>Lesson notes: where you stopped, carried to the next lesson</h2>
+    <p>When you mark a lesson as given, a note form opens. Whatever you write there appears on the next lesson with that student.</p>
+  </div>
+  <div class="slide-body" style="align-items:flex-start;gap:20px">
+    <div style="width:380px;flex:none">
+      <div class="colhead"><span class="num">1</span>Monday: mark as given + note</div>
+      <div class="dlg">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="dot" style="--c:#3b82f6;width:11px;height:11px"></span>
+          <b style="font-size:15px">Emma Wilson</b><span class="grow"></span><span class="badge ok">✓ Given</span>
+        </div>
+        <div class="line" style="display:flex;gap:8px;align-items:center;color:var(--ink-2);margin-top:5px"><i data-i="clock" data-s="14"></i>Mon, Jan 11 · 3:00 – 4:00 PM</div>
+        <div class="hr"></div>
+        <div class="field"><label>What we did / where we stopped</label><div class="ta focus">Reading “A day in London”, past simple questions. Stopped at Unit 7, p. 42.<span class="caret"></span></div></div>
+        <div class="field"><label>Homework</label><div class="ta">ex. 3–5, p. 43</div></div>
+        <div class="foot"><span class="btn">Skip</span><span class="btn pri">Save note</span></div>
+      </div>
+    </div>
+    <div style="align-self:center;color:var(--accent);font-size:28px;padding-top:30px">→</div>
+    <div style="width:340px;flex:none">
+      <div class="colhead"><span class="num">2</span>Next lesson: the note is waiting</div>
+      <div class="dlg">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="dot" style="--c:#3b82f6;width:11px;height:11px"></span>
+          <b style="font-size:15px">Emma Wilson</b><span class="grow"></span><span class="badge gr">Upcoming</span>
+        </div>
+        <div class="line" style="display:flex;gap:8px;align-items:center;color:var(--ink-2);margin-top:5px"><i data-i="clock" data-s="14"></i>Thu, Jan 14 · 5:30 – 6:30 PM</div>
+        <div class="fromlast" style="margin-top:10px">
+          <div class="lbl">From last lesson · Mon, Jan 11</div>
+          <div style="margin-top:2px"><b>Stopped at:</b> Reading “A day in London”, past simple questions. Unit 7, p. 42.<br><b>Homework:</b> ex. 3–5, p. 43</div>
+        </div>
+      </div>
+      <div class="colhead" style="margin-top:18px"><span class="num">3</span>All notes on Emma's page</div>
+      <div class="dlg" style="padding:10px 14px">
+        <div class="nh"><b>Jan 11</b><span>Unit 7, p. 42 · HW ex. 3–5</span></div>
+        <div class="nh"><b>Jan 6</b><span>Unit 6 test, 18/20 · HW none</span></div>
+        <div class="nh"><b>Jan 4</b><span>Unit 6 review, irregular verbs · HW list p. 38</span></div>
+      </div>
+    </div>
+    <div class="points" style="width:auto;flex:1">
+      <div class="pt"><span class="num">1</span><div><b>One step.</b> Marking a lesson as given opens the note form right away. If there's nothing to write, press Skip.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>It follows the student, not the weekday.</b> A note from Monday shows on that student's next lesson, even if Wednesday was moved to Thursday.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>Notes history.</b> All notes, newest first, are on the student's page, so you can look back.</div></div>
+      <div class="pt"><div style="padding-left:32px">In group lessons the note goes to the whole group.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MOVE / CANCEL ======================= -->
+<section class="slide" data-key="move" data-title="Moving & cancelling">
+  <div class="slide-head">
+    <div class="kicker">The everyday part</div>
+    <h2>Moving and cancelling lessons</h2>
+    <p>This happens almost every day, so it takes as few clicks as possible. Cancelled lessons are never charged.</p>
+  </div>
+  <div class="slide-body" style="gap:22px">
+    <div style="flex:1;display:flex;flex-direction:column">
+      <div class="colhead"><span class="num">1</span>Just drag it</div>
+      <div class="dlg" style="padding:0;overflow:hidden;flex:none">
+        <div style="display:grid;grid-template-columns:40px 1fr 1fr;border-bottom:1px solid var(--line);font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em">
+          <div></div><div style="text-align:center;padding:6px">Wed 13</div><div style="text-align:center;padding:6px">Thu 14</div>
+        </div>
+        <div id="dragdemo" style="position:relative;height:250px"></div>
+      </div>
+      <div class="cap"><b>Drag a lesson to a new day or time.</b> That's all. Google Calendar on your phone updates too, and the old slot is remembered in the lesson's history.</div>
+    </div>
+    <div style="flex:1.05;display:flex;flex-direction:column">
+      <div class="colhead"><span class="num">2</span>…or use “Move”</div>
+      <div class="dlg">
+        <h3>Move lesson</h3>
+        <div class="subt"><span class="dot" style="--c:#3b82f6"></span> Emma Wilson · was Wed, Jan 13 at 3:00 PM</div>
+        <div class="field"><label>Quick picks</label><div class="chips"><span>Same time tomorrow</span><span>Same time next week</span></div></div>
+        <div class="field"><label>Free times this week that fit 60 min</label>
+          <div class="chips"><span>Thu 1:00 PM</span><span class="on">Thu 5:30 PM</span><span>Fri 12:00 PM</span><span>Fri 3:00 PM</span><span>Sat 3:30 PM</span></div></div>
+        <div class="row"><div class="field"><label>Date</label><div class="input focus">Thu, Jan 14, 2027</div></div><div class="field"><label>Time</label><div class="input focus">5:30 PM</div></div></div>
+        <div class="field"><label>Reason <span style="text-transform:none;font-weight:400">(optional)</span></label><div class="chips"><span class="on">Student asked</span><span>I asked</span><span>Illness</span><span>Other…</span></div></div>
+        <div class="foot"><span class="btn">Back</span><span class="btn pri">Move lesson</span></div>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column">
+      <div class="colhead"><span class="num">3</span>Cancel</div>
+      <div class="dlg">
+        <h3>Cancel lesson</h3>
+        <div class="subt"><span class="dot" style="--c:#ec4899"></span> Mia Johnson · Fri, Jan 15 at 5:00 PM</div>
+        <div class="field"><label>Reason</label><div class="chips"><span class="on">Student cancelled</span><span>I cancelled</span><span>Illness</span><span>Holiday</span></div></div>
+        <div class="field"><label>What next?</label>
+          <div class="check" style="margin-bottom:6px"><span class="radio on"></span>Put on the <b>“To reschedule”</b> list</div>
+          <div class="check"><span class="radio"></span>Just cancel it</div>
+        </div>
+        <div class="note good" style="margin-bottom:4px">✓ No charge. Cancelled lessons never count towards payments.</div>
+        <div class="foot"><span class="btn">Back</span><span class="btn danger">Cancel lesson</span></div>
+      </div>
+      <div class="cap"><b>“To reschedule”</b> keeps cancelled lessons you still want to make up, so you won't forget to find a new time.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= NEW LESSON / SCHEDULE ======================= -->
+<section class="slide" data-key="new" data-title="Adding lessons & regular schedule">
+  <div class="slide-head">
+    <div class="kicker">Planning</div>
+    <h2>Adding lessons and a regular schedule</h2>
+    <p>Set up a student's usual weekly slots once, and the app fills the calendar ahead. Then you just adjust single lessons.</p>
+  </div>
+  <div class="slide-body">
+    <div class="dlg" style="width:430px;flex:none;align-self:flex-start">
+      <h3>New lesson</h3>
+      <div class="subt">Fields fill in from the student's usual settings</div>
+      <div class="row">
+        <div class="field" style="flex:0 0 140px"><label>Type</label><span class="seg"><span class="on">Individual</span><span>Group</span></span></div>
+        <div class="field"><label>Student</label><div class="input focus"><span class="av" style="--c:#3b82f6;--b:#e4efff;width:18px;height:18px;font-size:8px">EW</span>Emma Wilson</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>First date</label><div class="input">Mon, Jan 18, 2027</div></div>
+        <div class="field" style="flex:.6"><label>Time</label><div class="input">3:00 PM</div></div>
+        <div class="field" style="flex:.6"><label>Price</label><div class="input">$ 40</div></div>
+      </div>
+      <div class="field"><label>Length</label><div class="chips"><span>45 min</span><span class="on">60 min</span><span>90 min</span><span>Other…</span></div></div>
+      <div class="field"><label>Repeat</label><div class="chips"><span>Just once</span><span class="on">Every week</span><span>Every 2 weeks</span></div></div>
+      <div class="row" style="align-items:flex-end">
+        <div class="field"><label>On days</label><div class="days"><span class="on">M</span><span>T</span><span class="on">W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+        <div class="field"><label>Until</label><div class="input">Jun 30, 2027 <span class="muted">· or no end</span></div></div>
+      </div>
+      <div class="field" style="margin-bottom:2px"><label>Meet link</label><div class="input" style="background:#fafbff"><i data-i="video" data-s="13" style="color:#1a56c4"></i><span style="color:#1a56c4">meet.google.com/kqw-xnbe-tpa</span><span class="muted">· Emma's permanent link</span></div></div>
+      <div class="foot"><span class="btn">Cancel</span><span class="btn pri">Add 47 lessons</span></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="dlg">
+        <h3><i data-i="sun" data-s="17" style="color:#d4a106"></i>Time off</h3>
+        <div class="subt">Vacation, holidays, sick days</div>
+        <div class="row"><div class="field"><label>From</label><div class="input">Mon, Mar 22</div></div><div class="field"><label>To</label><div class="input">Sun, Mar 28</div></div></div>
+        <div class="field"><label>Label</label><div class="input">Spring break</div></div>
+        <div class="note warn">9 lessons fall in these days. They'll be cancelled and moved to “To reschedule”.</div>
+        <div class="foot"><span class="btn pri">Add time off</span></div>
+      </div>
+      <div class="dlg">
+        <h3>Change the regular schedule</h3>
+        <div class="subt">When a student permanently moves to a new slot</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+          <span class="badge gr" style="font-size:11px">Mon 3:00 PM</span><i data-i="move" data-s="14" style="color:var(--ink-3)"></i><span class="badge ok" style="font-size:11px">Tue 4:00 PM</span>
+          <span style="color:var(--ink-3)">starting</span><span class="input" style="height:24px">Feb 1</span>
+        </div>
+        <div class="note" style="margin-top:10px">Past lessons stay as they were. Only future lessons are moved.</div>
+      </div>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Regular schedule.</b> Pick the weekdays and time once. Lessons appear in the calendar for the coming months.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>Each lesson can still change on its own.</b> Moving Thursday's lesson doesn't affect any other week.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>Meet link</b> comes from the student's page automatically.</div></div>
+      <div class="pt"><span class="num">4</span><div><b>Time off</b> clears a whole period in one step. <b>Group lessons</b> work the same way: pick the group instead of a student.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= STUDENTS ======================= -->
+<section class="slide" data-key="students" data-title="Students">
+  <div class="slide-head">
+    <div class="kicker">Students &amp; payments</div>
+    <h2>All students on one page</h2>
+    <p>Each student's usual schedule, price, and how many lessons they haven't paid for yet.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="users"></nav>
+        <div class="main">
+          <div class="toolbar">
+            <span class="h-title">Students</span>
+            <span class="seg" style="margin-left:10px"><span class="on">Active · 9</span><span>Groups · 1</span><span>Archived · 3</span></span>
+            <span class="grow"></span>
+            <span class="search"><i data-i="search" data-s="13"></i>Search students</span>
+            <span class="btn pri"><i data-i="plus" data-s="13"></i>Add student</span>
+          </div>
+          <div style="padding:4px 8px;overflow:hidden">
+            <table class="t c" id="stud-table">
+              <thead><tr><th>Name</th><th>Usual schedule</th><th class="r">Price</th><th>Unpaid lessons</th><th class="r">Due at</th><th class="r">Owes</th><th>Last paid</th><th>Pays by</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="lbl" style="margin:14px 10px 4px">Group</div>
+            <table class="t c">
+              <tbody><tr>
+                <td><div class="nm-cell"><span class="av" style="--c:#0ea5b7;--b:#dcf3f6">WG</span>Weekend group</div></td>
+                <td style="color:var(--ink-2)">Ethan, Olivia, Lucas</td>
+                <td style="color:var(--ink-2)">Wed 6:00 PM · Sat 11:00 AM</td>
+                <td class="r">$25 <span style="color:var(--ink-3)">/ student</span></td>
+                <td style="color:var(--ink-2)">Each member has their own payments</td>
+              </tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <span class="pin" style="left:513px;top:149px">1</span>
+      <span class="pin" style="left:569px;top:149px">2</span>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Unpaid lessons</b> shown as little bars, one per lesson up to that student's number.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>“Due at” is set per student.</b> Liam pays every 8 lessons, Noah every 6. When the bars fill up they turn <span class="badge due">amber</span> and “Payment due” appears.</div></div>
+      <div class="pt"><div style="padding-left:32px">Group students also appear in the list. In a group lesson, each student pays their own share.</div></div>
+      <div class="pt"><div style="padding-left:32px">Students who stop coming can be <b>archived</b>. Their history and payments are kept.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= STUDENT PROFILE ======================= -->
+<section class="slide" data-key="profile" data-title="A student's page">
+  <div class="slide-head">
+    <div class="kicker">Students &amp; payments</div>
+    <h2>A student's page</h2>
+    <p>Which lessons are unpaid right now, every payment made, and all your lesson notes, together.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="users"></nav>
+        <div class="main">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 16px 8px">
+            <span class="av" style="--c:#f97316;--b:#ffeedc;width:40px;height:40px;font-size:13px">LC</span>
+            <div>
+              <div style="font-size:17px;font-weight:700">Liam Chen <span class="badge due" style="vertical-align:3px">Payment due</span></div>
+              <div style="color:var(--ink-3);font-size:11.5px;margin-top:2px">Full name: <b style="color:var(--ink-2)">Liam Michael Chen</b> <span style="font-size:10.5px">(optional · used only here and in the receipt line)</span></div>
+            </div>
+            <span class="grow"></span>
+            <span class="btn"><i data-i="edit" data-s="13"></i>Edit</span>
+          </div>
+          <div style="display:flex;gap:18px;padding:0 16px 10px;border-bottom:1px solid var(--line);font-size:11px;color:var(--ink-3);align-items:center">
+            <span>Usual schedule <b style="color:var(--ink)">Mon 4:30 PM · Thu 11:00 AM</b> · $40</span>
+            <span>Payment due after <b style="color:var(--ink)">8 lessons</b></span>
+            <span style="display:inline-flex;align-items:center;gap:4px">Meet <span style="color:#1a56c4">meet.google.com/ryt-pqoe-zsd</span> <i data-i="copy" data-s="12"></i></span>
+          </div>
+          <div style="display:flex;gap:14px;padding:12px 16px;flex:1;min-height:0">
+            <div class="panel" style="flex:1.1">
+              <h5>Unpaid lessons <span class="badge due">8 of 8 · $320</span><span class="grow"></span><span class="btn pri"><i data-i="dollar" data-s="13"></i>Record payment</span></h5>
+              <table class="t c" id="unpaid"><tbody></tbody></table>
+              <div style="display:flex;gap:6px;margin-top:auto;padding-top:8px">
+                <span class="btn" style="flex:1"><i data-i="msg" data-s="13"></i>Copy payment reminder</span>
+              </div>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:12px;min-width:0">
+              <div class="panel">
+                <h5>Payment history</h5>
+                <table class="t c">
+                  <thead><tr><th>Date</th><th class="r">Amount</th><th>Method</th><th>Lessons</th><th>Receipt</th></tr></thead>
+                  <tbody>
+                    <tr><td>Dec 2, 2026</td><td class="r">$320</td><td>Card</td><td>8</td><td><span class="badge due">Pending</span></td></tr>
+                    <tr><td>Nov 2, 2026</td><td class="r">$280</td><td>Card</td><td>7</td><td><span class="badge ok">Sent ✓</span></td></tr>
+                    <tr><td>Oct 1, 2026</td><td class="r">$320</td><td>Card</td><td>8</td><td><span class="badge ok">Sent ✓</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel" style="flex:1">
+                <h5>Lesson notes</h5>
+                <div class="nh"><b>Jan 14</b><span>Present perfect vs past simple, stopped p. 58 · HW ex. 4, 6</span></div>
+                <div class="nh"><b>Jan 11</b><span>Listening: interviews, p. 55 · HW vocabulary list</span></div>
+                <div class="nh"><b>Jan 4</b><span>Mock exam part 2, 31/40 · HW essay draft</span></div>
+                <div class="nh"><b>Dec 21</b><span>Essay structure, stopped p. 52 · HW none</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Two names.</b> The short display name (Liam Chen) is used everywhere. The optional <b>full name</b> appears only here and in the receipt line.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>Meet link and “payment due after”</b> are set here, when you add the student.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>Receipt pending</b> shows payments whose receipt you haven't sent yet.</div></div>
+      <div class="pt"><span class="num">4</span><div><b>Lesson notes</b>: everything you wrote after each lesson, newest first.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= RECORD PAYMENT ======================= -->
+<section class="slide" data-key="payment" data-title="Recording a payment">
+  <div class="slide-head">
+    <div class="kicker">Students &amp; payments</div>
+    <h2>Recording a payment</h2>
+    <p>Usually it's just two clicks: the amount is already filled in, so you pick cash or card and save. The receipt line is ready to copy.</p>
+  </div>
+  <div class="slide-body">
+    <div class="dlg" style="width:470px;flex:none;align-self:flex-start">
+      <h3><i data-i="dollar" data-s="17" style="color:var(--accent)"></i>Record payment</h3>
+      <div class="subt"><span class="dot" style="--c:#f97316"></span> Liam Chen · 8 unpaid lessons</div>
+      <div class="row">
+        <div class="field"><label>Amount</label><div class="input focus" style="font-size:14px;font-weight:700">$ 320.00</div></div>
+        <div class="field"><label>Date received</label><div class="input">Thu, Jan 14, 2027</div></div>
+      </div>
+      <div class="field"><label>How was it paid?</label>
+        <div class="row">
+          <div class="input" style="height:34px;justify-content:center"><i data-i="cash" data-s="16"></i>Cash</div>
+          <div class="input focus" style="height:34px;justify-content:center;background:var(--accent-soft);color:var(--accent);font-weight:600"><i data-i="card" data-s="16"></i>Card / bank transfer</div>
+        </div>
+      </div>
+      <div class="field"><label>This pays for</label>
+        <div class="note" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;background:#fff;border:1px solid var(--line)" id="paygrid"></div>
+      </div>
+      <div class="field"><label>Receipt line</label>
+        <div style="display:flex;gap:6px"><div class="input" style="flex:1;background:#fafbfc;font-size:12px">по английскому языку за январь 2027 Liam Michael Chen</div><span class="btn" style="height:28px"><i data-i="copy" data-s="13"></i>Copy</span></div>
+      </div>
+      <div class="check" style="margin-top:2px"><span class="box"></span>Receipt already sent to student</div>
+      <div style="font-size:10.5px;color:var(--ink-3);margin:4px 0 0 22px">If unchecked, this payment shows as <span class="badge due" style="font-size:9.5px">Receipt pending</span> until you mark it sent.</div>
+      <div class="foot"><span class="btn">Cancel</span><span class="btn pri">Save payment</span></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:12px;min-width:0">
+      <div class="colhead">Receipts to send</div>
+      <div class="dlg" style="padding:6px 14px">
+        <div class="rs"><span class="dot" style="--c:#f97316"></span><b>Liam Chen</b><span class="muted">$320 · Jan 14</span><span class="grow"></span><span class="btn"><i data-i="copy" data-s="12"></i>Copy line</span><span class="btn">Mark sent</span></div>
+        <div class="rs"><span class="dot" style="--c:#0ea5b7"></span><b>Olivia</b><span class="muted">$150 · Dec 22</span><span class="grow"></span><span class="btn"><i data-i="copy" data-s="12"></i>Copy line</span><span class="btn">Mark sent</span></div>
+        <div class="rs" style="border:0"><span class="dot" style="--c:#ec4899"></span><b>Mia Johnson</b><span class="muted">$160 · Dec 9</span><span class="grow"></span><span class="btn"><i data-i="copy" data-s="12"></i>Copy line</span><span class="btn">Mark sent</span></div>
+      </div>
+      <div class="cap" style="margin-top:2px">This list sits on the <b>Income</b> page, and every student's page shows their own pending receipts. You can save a payment right away and send the receipt later. It won't get lost.</div>
+      <div class="note" style="font-size:12px;line-height:1.5;background:#fff;border:1px solid var(--line)">
+        <b>How the line is built:</b> “по английскому языку за <i>&lt;month&gt; &lt;year&gt;</i> <i>&lt;full name&gt;</i>”<br>
+        • The month is the month of the payment.<br>
+        • If the student has no full name, the line ends after the year: “по английскому языку за январь 2027”.
+      </div>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Cash or card</b> is saved with every payment, so the totals are always right.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>Partial payments</b> work. “Paid $200 now, the rest next week” is fine.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>Copy the receipt line</b> and paste it into your tax app. Then press “Mark sent”.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= INCOME ======================= -->
+<section class="slide" data-key="income" data-title="Income & taxes">
+  <div class="slide-head">
+    <div class="kicker">Students &amp; payments</div>
+    <h2>Income for your tax declaration</h2>
+    <p>All the money you received, split by cash and card, for any month, quarter or year. Export it to Excel in one click.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="dollar"></nav>
+        <div class="main">
+          <div class="toolbar">
+            <span class="h-title">Income</span>
+            <span class="seg" style="margin-left:10px"><span>Month</span><span>Quarter</span><span class="on">Year</span><span>Custom</span></span>
+            <span class="btn icon"><i data-i="left" data-s="14"></i></span><b>2026</b><span class="btn icon"><i data-i="right" data-s="14"></i></span>
+            <span class="grow"></span>
+            <span class="btn pri"><i data-i="download" data-s="13"></i>Export to Excel</span>
+          </div>
+          <div style="padding:12px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">
+            <div class="kpis">
+              <div class="kpi"><div class="k">Received in 2026</div><div class="v">$22,600</div><div class="d">from 9 students · 74 payments</div></div>
+              <div class="kpi"><div class="k"><i data-i="cash" data-s="12"></i> Cash</div><div class="v">$7,180</div><div class="d">32% of income</div></div>
+              <div class="kpi"><div class="k"><i data-i="card" data-s="12"></i> Card / transfer</div><div class="v">$15,420</div><div class="d">68% of income</div></div>
+              <div class="kpi"><div class="k">Lessons from 2026 not paid yet</div><div class="v" style="color:var(--warn)">$950</div><div class="d">will count in 2027 when paid</div></div>
+            </div>
+            <div style="display:flex;gap:12px;flex:1;min-height:0">
+              <div class="panel" style="flex:.8">
+                <h5>By quarter</h5>
+                <table class="t c">
+                  <thead><tr><th>Quarter</th><th class="r">Cash</th><th class="r">Card</th><th class="r">Total</th></tr></thead>
+                  <tbody>
+                    <tr><td>Q1 · Jan–Mar</td><td class="r">$1,840</td><td class="r">$3,920</td><td class="r"><b>$5,760</b></td></tr>
+                    <tr><td>Q2 · Apr–Jun</td><td class="r">$2,010</td><td class="r">$4,400</td><td class="r"><b>$6,410</b></td></tr>
+                    <tr><td>Q3 · Jul–Sep</td><td class="r">$1,230</td><td class="r">$2,630</td><td class="r"><b>$3,860</b></td></tr>
+                    <tr><td>Q4 · Oct–Dec</td><td class="r">$2,100</td><td class="r">$4,470</td><td class="r"><b>$6,570</b></td></tr>
+                    <tr class="total"><td>2026 total</td><td class="r">$7,180</td><td class="r">$15,420</td><td class="r">$22,600</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel" style="flex:1.2">
+                <h5>All payments <span class="grow"></span><span class="chips"><span class="on">All</span><span>Cash</span><span>Card</span><span>Receipt pending · 2</span></span></h5>
+                <table class="t c">
+                  <thead><tr><th>Date</th><th>Student</th><th>Method</th><th class="r">Amount</th><th>Receipt</th></tr></thead>
+                  <tbody>
+                    <tr><td>Dec 28</td><td>Emma Wilson</td><td>Card</td><td class="r">$320</td><td><span class="badge ok">Sent ✓</span></td></tr>
+                    <tr><td>Dec 22</td><td>Olivia</td><td>Cash</td><td class="r">$150</td><td><span class="badge due">Pending</span></td></tr>
+                    <tr><td>Dec 18</td><td>Sofia Garcia</td><td>Card</td><td class="r">$280</td><td><span class="badge ok">Sent ✓</span></td></tr>
+                    <tr><td>Dec 15</td><td>Ava Brown</td><td>Cash</td><td class="r">$240</td><td><span class="badge ok">Sent ✓</span></td></tr>
+                    <tr><td>Dec 9</td><td>Mia Johnson</td><td>Cash</td><td class="r">$160</td><td><span class="badge due">Pending</span></td></tr>
+                    <tr><td>Dec 4</td><td>Noah Patel</td><td>Cash</td><td class="r">$240</td><td><span class="badge ok">Sent ✓</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Counted by the date the money was received.</b></div></div>
+      <div class="pt"><span class="num">2</span><div><b>Cash and card are shown separately</b> for every period.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>Receipt pending</b> filter shows payments whose receipt you still need to send.</div></div>
+      <div class="pt"><span class="num">4</span><div><b>Export to Excel</b> gives you a file for your records or an accountant.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= STATS ======================= -->
+<section class="slide" data-key="stats" data-title="Stats">
+  <div class="slide-head">
+    <div class="kicker">Nice to have</div>
+    <h2>Stats and charts</h2>
+    <p>How the year went: money earned and received, how much you taught, and who brings the most income. Hover a bar to see the exact number.</p>
+  </div>
+  <div class="slide-body">
+    <div class="win">
+      <div class="tb"><span class="logo"></span>Tutor Planner<span class="sample">Sample data</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="app">
+        <nav class="rail" data-rail="chart"></nav>
+        <div class="main">
+          <div class="toolbar">
+            <span class="h-title">Stats</span>
+            <span class="seg" style="margin-left:10px"><span>This month</span><span class="on">2026</span><span>All time</span><span>Custom</span></span>
+          </div>
+          <div style="padding:12px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">
+            <div class="kpis">
+              <div class="kpi"><div class="k">Lessons given</div><div class="v">592</div><div class="d">about 12 a week</div></div>
+              <div class="kpi"><div class="k">Hours taught</div><div class="v">618</div><div class="d">busiest day: Monday</div></div>
+              <div class="kpi"><div class="k">Earned</div><div class="v">$23,550</div><div class="d">$22,600 already received</div></div>
+              <div class="kpi"><div class="k">Cancelled</div><div class="v">41</div><div class="d">6% of lessons · 38 rescheduled</div></div>
+            </div>
+            <div style="display:flex;gap:12px;flex:1;min-height:0">
+              <div class="panel" style="flex:1.55">
+                <h5>Income by month <span class="legend"><span><i style="background:var(--s1)"></i>Earned (lessons given)</span><span><i style="background:var(--s2)"></i>Received (payments)</span></span></h5>
+                <div id="ch-income" style="flex:1;min-height:0"></div>
+              </div>
+              <div class="panel" style="flex:1">
+                <h5>Earned by student</h5>
+                <div id="ch-students" style="flex:1;min-height:0"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="points">
+      <div class="pt"><span class="num">1</span><div><b>Earned vs received.</b> Blue is lessons you gave that month. Orange is money that actually came in. They differ because students pay later.</div></div>
+      <div class="pt"><span class="num">2</span><div><b>Quiet months</b> (like summer) stand out, which helps you plan.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>By student</b>: who your main students are this year.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= PHONE ======================= -->
+<section class="slide" data-key="phone" data-title="On your phone">
+  <div class="slide-head">
+    <div class="kicker">Google Calendar · works both ways</div>
+    <h2>Your lessons on your phone</h2>
+    <p>Lessons show up in the Google Calendar app you already use, in their own “Lessons” calendar. Changes you make on the phone come back to the computer.</p>
+  </div>
+  <div class="slide-body" style="gap:40px;align-items:flex-start">
+    <div class="phone">
+      <div class="screen">
+        <div class="sbar"><span>5:20</span><span>●●● 5G</span></div>
+        <div class="notif">
+          <div class="ap"><i data-i="cal" data-s="11"></i>CALENDAR · now</div>
+          <b style="font-size:11.5px">Emma Wilson · lesson</b>
+          <div style="color:var(--ink-2);font-size:10.5px">5:30 – 6:30 PM · in 10 minutes</div>
+          <div style="color:#1a56c4;font-size:10.5px;margin-top:2px"><i data-i="video" data-s="11"></i> meet.google.com/kqw-xnbe-tpa</div>
+        </div>
+        <div class="agenda">
+          <div class="ag-day">THU, JAN 14 · TODAY</div>
+          <div class="ag-ev"><div class="tm">11 AM</div><div class="bx" style="background:#4f46e5">Liam Chen · lesson<small>11:00 AM – 12:00 PM</small></div></div>
+          <div class="ag-ev"><div class="tm">1 PM</div><div class="bx" style="background:#9aa3b2">Dentist<small>Personal</small></div></div>
+          <div class="ag-ev"><div class="tm">4 PM</div><div class="bx" style="background:#4f46e5">Noah Patel · lesson<small>4:00 – 5:00 PM · Meet</small></div></div>
+          <div class="ag-ev"><div class="tm">5:30 PM</div><div class="bx" style="background:#4f46e5">Emma Wilson · lesson<small>5:30 – 6:30 PM · Meet</small></div></div>
+          <div class="ag-day">FRI, JAN 15</div>
+          <div class="ag-ev"><div class="tm">10 AM</div><div class="bx" style="background:#4f46e5;outline:2px dashed #f2a600;outline-offset:1px">Emma 10am<small>created on the phone → new lesson</small></div></div>
+          <div class="ag-ev"><div class="tm">5 PM</div><div class="bx" style="background:#4f46e5">Mia Johnson · lesson<small>5:00 – 6:00 PM · Meet</small></div></div>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px;padding-top:4px">
+      <div class="flow">
+        <div class="node"><i data-i="cal" data-s="22" style="color:var(--accent)"></i><b>Tutor Planner</b>on your PC</div>
+        <div class="arr">⇄</div>
+        <div class="node"><i data-i="sync" data-s="22" style="color:var(--accent)"></i><b>Google Calendar</b>“Lessons” calendar</div>
+        <div class="arr">⇄</div>
+        <div class="node"><i data-i="bell" data-s="22" style="color:var(--accent)"></i><b>Your phone</b>reminders + Meet</div>
+      </div>
+      <div class="pt"><span class="num">1</span><div><b>Move or resize on the phone</b> and the lesson changes in the app too. <b>Delete it on the phone</b> and the app marks the lesson as cancelled (never charged).</div></div>
+      <div class="pt"><span class="num">2</span><div><b>Add a lesson from the phone.</b> Create an event in the “Lessons” calendar titled like <b>“Emma 10am”</b>. The app recognizes the student by display name and adds the lesson.</div></div>
+      <div class="pt"><span class="num">3</span><div><b>If it changed in both places, the latest change wins.</b> Phone changes show up in the app within about a minute while it's open, and right away when you open it.</div></div>
+      <div class="pt"><span class="num">4</span><div><b>Reminder 10 minutes before</b> each lesson. The event shows the student's Meet link.</div></div>
+      <div class="note" style="font-size:12.5px;line-height:1.5;background:#fff;border:1px solid var(--line)">The “Lessons” calendar is separate. The app never touches your personal events, and students don't get any emails from Google.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= WHAT CHANGED ======================= -->
+<section class="slide" data-key="changes" data-title="What changed after your feedback">
+  <div class="slide-head">
+    <div class="kicker">Thank you!</div>
+    <h2>What changed after your feedback</h2>
+    <p>Everything you asked for is now part of the plan.</p>
+  </div>
+  <div class="checklist">
+    <div class="ck"><span class="tick">✓</span><div><b>Main screen shows only lessons.</b> No side lists. A “?” on a lesson means it's not marked yet.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>12-hour time</b> (5:30 PM), week starts on <b>Monday</b>, calendar from <b>9 AM to 9 PM every day</b>.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Lesson notes.</b> “Mark as given” opens a note (where you stopped, homework), and it shows on the next lesson with that student.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Notes history</b> on every student's page.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Permanent Meet link per student</b>, which you enter when adding the student.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Display name + optional full name.</b> The full name is used only on the student's page and in the receipt line.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>“Payment due” number per student</b>, for example 6 or 8 lessons.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Receipts:</b> no numbers or printing. Instead, a <b>receipt line to copy</b> and a <b>“receipt pending”</b> list.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Phone works both ways:</b> move, delete or add lessons (“Emma 10am”) on the phone.</div></div>
+    <div class="ck"><span class="tick">✓</span><div><b>Phone reminder 10 minutes</b> before each lesson.</div></div>
+  </div>
+</section>
+
+<!-- ======================= TECH SETUP ======================= -->
+<section class="slide" data-key="tech" data-title="Technical setup (for the developer)">
+  <div class="slide-head" style="margin-bottom:12px">
+    <div class="kicker">For the developer</div>
+    <h2>Technical setup</h2>
+    <p>Not for the tutor. This is what has to be set up once so the app can talk to Google (Calendar, Meet, Drive) and be installed on the Windows PC.</p>
+  </div>
+  <div class="tech">
+    <div class="tcol" style="flex:1.25">
+      <h3><span class="num">1</span>Google Cloud: one-time, ~15 min</h3>
+      <ol>
+        <li>At <code>console.cloud.google.com</code>, create a project “Tutor Planner”. Use the tutor's Google account or yours. Either works, because the tutor's account is the one that signs in to the app.</li>
+        <li><b>APIs &amp; Services → Library</b>: enable <b>Google Calendar API</b>, <b>Google Meet REST API</b> (permanent links for new students) and <b>Google Drive API</b> (backups).</li>
+        <li><b>Google Auth Platform</b>:
+          <br>• <b>Branding</b>: app name “Tutor Planner”, support email.
+          <br>• <b>Audience</b>: External. Add the tutor's Gmail as a test user.
+          <br>• <b>Data access</b>: add these scopes (prefix <code>https://www.googleapis.com/auth/</code>):
+          <br>&nbsp;&nbsp;<code class="u">calendar.app.created</code>: the “Lessons” calendar (read/write)
+          <br>&nbsp;&nbsp;<code class="u">calendar.calendarlist.readonly</code>: list her calendars to pick from
+          <br>&nbsp;&nbsp;<code class="u">calendar.freebusy</code>: busy times only (no titles) for overlap warnings
+          <br>&nbsp;&nbsp;<code class="u">meetings.space.created</code>: create permanent Meet links
+          <br>&nbsp;&nbsp;<code class="u">drive.file</code>: only files the app creates (backups)</li>
+        <li><b>Clients → Create client</b>, type <b>Desktop app</b>. Copy the <b>Client ID</b> and <b>Client secret</b>. They go into the app's local <code>.env</code>. Desktop secrets aren't truly secret, but still never commit them.</li>
+        <li><b>Audience → Publish app</b> (In production).
+          <div class="warnbox">⚠ In <b>Testing</b> mode, refresh tokens expire after <b>7 days</b>, so the tutor would have to sign in again every week. In production without verification, the tutor sees “Google hasn't verified this app” <b>once</b>: click Advanced, then “Go to Tutor Planner”. That's fine for personal use (100-user cap).</div></li>
+      </ol>
+    </div>
+    <div class="tcol">
+      <h3><span class="num">2</span>Build &amp; install</h3>
+      <ul>
+        <li>Create a <b>private GitHub repo</b>. A GitHub Actions workflow (provided) builds the Windows installer (<code>.msi</code> / <code>.exe</code>) on a <code>windows-latest</code> runner for every <code>v*</code> tag. Download it from the release.</li>
+        <li>Alternatively, build on any Windows PC with Node + Rust: <code>pnpm tauri build</code>.</li>
+        <li>The installer is <b>unsigned</b>, so SmartScreen asks once: More info → Run anyway.</li>
+        <li><b>WebView2</b> is preinstalled on Windows 10/11. Nothing else is needed.</li>
+      </ul>
+      <h3 style="margin-top:12px"><span class="num">3</span>How sync works</h3>
+      <ul>
+        <li>While the app is open, it polls Google about <b>every 60 s</b>, using incremental <code>syncToken</code>, and again on startup.</li>
+        <li>No server, hosting or webhooks needed.</li>
+        <li>The most recent change wins: Google's <code>updated</code> time is compared with the local edit time.</li>
+      </ul>
+    </div>
+    <div class="tcol">
+      <h3><span class="num">4</span>On the tutor's PC</h3>
+      <ol>
+        <li>Install Tutor Planner.</li>
+        <li>In Settings, click <b>Connect Google</b> and sign in once. The app creates the <b>“Lessons”</b> calendar and a <b>“Tutor Planner backups”</b> Drive folder (last 30 copies are kept).</li>
+        <li>Under <b>Check for overlaps</b>, tick her personal calendars. The app only reads busy times from them, never event titles.</li>
+        <li>On the phone, in Google Calendar settings, check that “Lessons” is <b>visible and synced</b>. Reminders (10 min) come from the app.</li>
+      </ol>
+      <h3 style="margin-top:12px"><span class="num">5</span>Send to the developer</h3>
+      <ul>
+        <li><b>Client ID + Client secret</b>, privately (a password-manager share, not plain email).</li>
+        <li>The <b>tutor's Gmail address</b>, for the test-user list.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<div id="bar">
+  <button id="prev">← Back</button>
+  <span id="counter" style="min-width:60px;text-align:center"></span>
+  <span class="ttl" id="ttl"></span>
+  <button id="notesbtn">✎ Notes</button>
+  <button id="next">Next →</button>
+</div>
+<div id="notes">
+  <h4>Notes: <span id="notes-title"></span></h4>
+  <p>Anything about this screen: what's confusing, missing, or great.</p>
+  <textarea id="notes-ta" placeholder="Type here…"></textarea>
+  <div class="saved" id="notes-saved">Saved automatically</div>
+</div>
+<div id="tt"></div>
+
+<script>
+/* ---------- data ---------- */
+const S={
+  emma:{n:'Emma Wilson',c:'#3b82f6',b:'#e4efff',i:'EW'},
+  liam:{n:'Liam Chen',c:'#f97316',b:'#ffeedc',i:'LC'},
+  sofia:{n:'Sofia Garcia',c:'#10b981',b:'#dcf5ea',i:'SG'},
+  noah:{n:'Noah Patel',c:'#8b5cf6',b:'#ede8fe',i:'NP'},
+  mia:{n:'Mia Johnson',c:'#ec4899',b:'#fde6f1',i:'MJ'},
+  ava:{n:'Ava Brown',c:'#d4a106',b:'#fff4cf',i:'AB'},
+  group:{n:'Weekend group',c:'#0ea5b7',b:'#dcf3f6',i:'WG'}
+};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H0=9,H1=21,HH=34;
+const tmin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const pm=t=>+t.split(':')[0]>=12;
+function t12(t,ap=true){const[h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(ap?(h>=12?' PM':' AM'):'')}
+function range12(s,e){return pm(s)===pm(e)?t12(s,false)+'–'+t12(e):t12(s)+'–'+t12(e)}
+function short12(t){const[h,m]=t.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h>=12?'pm':'am')}
+const hourLbl=x=>(x%12||12)+(x>=12?' PM':' AM');
+const WEEK=[
+  [0,'15:00','16:00','emma','given','','emma-mon'],[0,'16:30','17:30','liam','given'],[0,'18:00','19:00','noah','given'],
+  [1,'10:00','11:00','sofia','given'],[1,'17:00','18:00','mia','review','','mia-tue'],
+  [2,'15:00','16:00','emma','cancel','moved'],[2,'16:00','17:00','ava','review'],[2,'18:00','19:30','group','given'],
+  [3,'11:00','12:00','liam','given'],[3,'16:00','17:00','noah','plan'],[3,'17:30','18:30','emma','plan','↪ moved','emma-thu'],
+  [4,'10:00','11:00','sofia','plan'],[4,'17:00','18:00','mia','plan'],
+  [5,'11:00','12:30','group','plan'],[5,'14:00','15:00','ava','plan']
+];
+const DAYS=[['Mon',11],['Tue',12],['Wed',13],['Thu',14],['Fri',15],['Sat',16],['Sun',17]];
+const TODAY=3, NOW='13:20';
+
+function renderWeek(el){
+  const hh=HH, hl=el.dataset.hl;
+  el.style.setProperty('--hh',hh+'px');
+  let h='<div class="cal-head"><div></div>';
+  DAYS.forEach(([d,n],i)=>h+=`<div class="${i===TODAY?'today':''}">${d}<b>${n}</b></div>`);
+  h+='</div><div class="cal-body"><div class="hours">';
+  for(let x=H0;x<H1;x++)h+=`<div>${hourLbl(x)}</div>`;
+  h+='</div>';
+  DAYS.forEach((_,di)=>{
+    h+=`<div class="col ${di<TODAY?'past':''}" style="height:${(H1-H0)*hh}px">`;
+    WEEK.filter(e=>e[0]===di).forEach(([,s,e,who,st,tag,id])=>{
+      const p=S[who], top=(tmin(s)-H0*60)/60*hh, ht=(tmin(e)-tmin(s))/60*hh-2;
+      const cls={given:'given',review:'review',cancel:'cancel',plan:''}[st];
+      const icon=st==='given'?'✓':st==='review'?'?':'';
+      h+=`<div class="ev ${cls} ${id&&id===hl?'hl':''}" ${id?`data-id="${id}"`:''} style="top:${top+1}px;height:${ht}px;--c:${p.c};--b:${p.b}">`+
+         `<div class="n">${esc(p.n)}</div><div class="t">${range12(s,e)}${tag?' · '+esc(tag):''}</div>`+
+         (icon?`<span class="st">${icon}</span>`:'')+`</div>`;
+    });
+    if(di===TODAY)h+=`<div class="now" style="top:${(tmin(NOW)-H0*60)/60*hh}px"></div>`;
+    h+='</div>';
+  });
+  el.innerHTML=h+'</div>';
+}
+
+function renderMonth(el){
+  const pat={0:[['15:00','emma'],['16:30','liam'],['18:00','noah']],1:[['10:00','sofia'],['17:00','mia']],
+    2:[['15:00','emma'],['16:00','ava'],['18:00','group']],3:[['11:00','liam'],['16:00','noah']],
+    4:[['10:00','sofia'],['17:00','mia']],5:[['11:00','group'],['14:00','ava']],6:[]};
+  const ex={'1-13':[['15:00','emma','x'],['16:00','ava'],['18:00','group']],
+    '1-14':[['11:00','liam'],['16:00','noah'],['17:30','emma','m']],
+    '1-20':[['15:00','emma'],['16:00','ava','x'],['18:00','group']],
+    '1-22':[['10:00','sofia'],['18:00','mia','m']],
+    '1-25':[['15:00','emma'],['16:30','liam','x'],['18:00','noah']],
+    '1-28':[['11:00','liam','m'],['16:00','noah'],['17:00','emma','m']]};
+  let h='';['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>h+=`<div class="dow">${d}</div>`);
+  for(let i=0;i<35;i++){
+    const dt=new Date(2026,11,28+i), m=dt.getMonth(), d=dt.getDate(), wd=i%7;
+    const out=m!==0, brk=(m===11&&d>=28)||(m===0&&d<=3), today=(m===0&&d===14), past=!out&&m===0&&d<14;
+    h+=`<div class="mc ${out?'out':''} ${brk?'off':''} ${today?'today':''} ${past&&!brk?'past':''}"><div class="dn"><span>${d===1?'Jan 1':d}</span></div>`;
+    if(brk){ if(wd===0||(m===0&&d===1))h+=`<span class="offlbl">☀ Winter break</span>`; }
+    else (ex[m+1+'-'+d]||pat[wd]).forEach(([t,w,f])=>{
+      const p=S[w];h+=`<div class="chip ${f||''}"><span class="dot" style="--c:${p.c}"></span><span class="tm">${short12(t)}</span><span class="nm">${esc(p.n.split(' ')[0])} ${w==='group'?'':esc(p.n.split(' ')[1][0])+'.'}</span></div>`;
+    });
+    h+='</div>';
+  }
+  el.innerHTML=h;
+}
+
+function renderDragDemo(el){
+  const hh=40,h0=14;let h='<div style="display:grid;grid-template-columns:40px 1fr 1fr;height:100%">';
+  h+='<div>';for(let x=h0;x<h0+6;x++)h+=`<div style="height:${hh}px;font-size:9.5px;color:#8a93a0;text-align:right;padding-right:5px;transform:translateY(-6px)">${x===h0?'':hourLbl(x)}</div>`;h+='</div>';
+  for(let c=0;c<2;c++){
+    h+=`<div class="col" style="--hh:${hh}px;height:${hh*6}px">`;
+    if(c===0)h+=`<div class="ev" style="top:${(15-h0)*hh+1}px;height:${hh-2}px;--c:#3b82f6;--b:#e4efff;opacity:.45;outline:1.5px dashed #3b82f6;outline-offset:-1.5px"><div class="n">Emma Wilson</div><div class="t">3:00–4:00 PM</div></div>`+
+               `<div class="ev given" style="top:${(16-h0)*hh+1}px;height:${hh-2}px;--c:#d4a106;--b:#fff4cf"><div class="n">Ava Brown</div><div class="t">4:00–5:00 PM</div><span class="st">✓</span></div>`;
+    else h+=`<div class="ev" style="top:${(16-h0)*hh+1}px;height:${hh-2}px;--c:#8b5cf6;--b:#ede8fe"><div class="n">Noah Patel</div><div class="t">4:00–5:00 PM</div></div>`+
+            `<div class="ev hl" style="top:${(17.5-h0)*hh+1}px;height:${hh-2}px;--c:#3b82f6;--b:#e4efff;transform:rotate(-1.5deg)"><div class="n">Emma Wilson</div><div class="t">5:30–6:30 PM</div></div>`;
+    h+='</div>';
+  }
+  h+='</div><svg style="position:absolute;inset:0;pointer-events:none" width="100%" height="100%" viewBox="0 0 360 250" preserveAspectRatio="none"><path d="M150 60 C 220 60, 230 120, 250 140" fill="none" stroke="#4f46e5" stroke-width="2" stroke-dasharray="5 4"/><path d="M243 131 l8 10 l3 -12" fill="none" stroke="#4f46e5" stroke-width="2"/></svg>';
+  el.innerHTML=h;
+}
+
+function renderStudents(){
+  const rows=[
+    ['emma','Mon 3 PM · Wed 3 PM',40,3,8,'Dec 28','Card'],
+    ['liam','Mon 4:30 PM · Thu 11 AM',40,8,8,'Dec 2','Card'],
+    ['sofia','Tue 10 AM · Fri 10 AM',35,4,8,'Dec 18','Card'],
+    ['noah','Mon 6 PM · Thu 4 PM',40,6,6,'Dec 4','Cash'],
+    ['mia','Tue 5 PM · Fri 5 PM',40,5,6,'Dec 9','Cash'],
+    ['ava','Wed 4 PM · Sat 2 PM',40,2,4,'Dec 15','Cash']
+  ];
+  document.querySelector('#stud-table tbody').innerHTML=rows.map(([k,sch,pr,un,th,lp,pmeth])=>{
+    const p=S[k],due=un>=th;let pips='';for(let i=0;i<th;i++)pips+=`<i class="${i<un?'f':''}"></i>`;
+    return `<tr><td><div class="nm-cell"><span class="av" style="--c:${p.c};--b:${p.b}">${p.i}</span>${esc(p.n)}</div></td>
+      <td style="color:var(--ink-2)">${sch}</td><td class="r">$${pr}</td>
+      <td><span class="pips ${due?'due':''}">${pips}</span>${un}</td><td class="r">${th}</td><td class="r"><b>$${un*pr}</b></td>
+      <td style="color:var(--ink-2)">${lp}</td><td>${pmeth}</td>
+      <td>${due?'<span class="badge due">Payment due</span>':''}</td></tr>`;
+  }).join('');
+}
+
+const LIAM=[['Mon','Dec 7'],['Thu','Dec 10'],['Mon','Dec 14'],['Thu','Dec 17'],['Mon','Dec 21'],['Mon','Jan 4'],['Mon','Jan 11'],['Thu','Jan 14']];
+function renderUnpaid(){
+  document.querySelector('#unpaid tbody').innerHTML=LIAM.map(([d,dt],i)=>
+    `<tr><td style="color:var(--ink-3);width:20px">${i+1}</td><td>${d}, ${dt}</td><td style="color:var(--ink-2)">${d==='Mon'?'4:30 PM':'11:00 AM'}</td><td><span class="badge ok">✓ Given</span></td><td class="r">$40</td></tr>`).join('');
+  document.getElementById('paygrid').innerHTML=LIAM.map(([,dt])=>`<span class="check" style="font-size:11px"><span class="box on" style="width:13px;height:13px"><i data-i="check" data-s="9"></i></span>${dt}</span>`).join('');
+}
+
+/* ---------- charts ---------- */
+function topBar(x,y,w,h,r){r=Math.min(r,h,w/2);return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`}
+function rightBar(x,y,w,h,r){r=Math.min(r,w,h/2);return `M${x},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x}Z`}
+const money=v=>'$'+v.toLocaleString('en-US');
+function incomeChart(el){
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const E=[1840,2010,2280,2150,2320,1620,980,1120,2240,2480,2390,2120];
+  const R=[1600,1960,2200,2240,2280,1890,1020,960,1880,2410,2460,1700];
+  const W=480,Ht=350,l=38,r=6,t=10,b=22,pw=W-l-r,ph=Ht-t-b,max=2500,y=v=>t+ph-v/max*ph;
+  let s=`<svg viewBox="0 0 ${W} ${Ht}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">`;
+  for(let v=0;v<=max;v+=500){s+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#eef0f2':'#c9cdd4'}"/><text x="${l-6}" y="${y(v)+3}" text-anchor="end" class="ax">${v?'$'+(v/1000)+'k':'$0'}</text>`}
+  const band=pw/12,bw=14;
+  M.forEach((m,i)=>{const cx=l+band*i+band/2;
+    [[E[i],'#257de0',cx-bw-1,'Earned'],[R[i],'#f47230',cx+1,'Received']].forEach(([v,c,x,lab])=>{
+      s+=`<path class="bar" d="${topBar(x,y(v),bw,y(0)-y(v),4)}" fill="${c}" data-tt="${m} 2026 · ${lab}: ${money(v)}"/>`});
+    s+=`<text x="${cx}" y="${Ht-6}" text-anchor="middle" class="ax">${m}</text>`});
+  el.innerHTML=s+'</svg>';
+}
+function studentChart(el){
+  const D=[['Emma Wilson',4120],['Weekend group',3900],['Liam Chen',3560],['Ava Brown',3440],['Sofia Garcia',3280],['Noah Patel',2940],['Mia Johnson',2310]];
+  const W=310,Ht=350,lw=92,rowH=Ht/D.length,bh=14,maxW=W-lw-52,max=4200;
+  let s=`<svg viewBox="0 0 ${W} ${Ht}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">`;
+  s+=`<line x1="${lw}" x2="${lw}" y1="0" y2="${Ht}" stroke="#c9cdd4"/>`;
+  D.forEach(([n,v],i)=>{const yy=i*rowH+rowH/2,w=v/max*maxW;
+    s+=`<text x="${lw-8}" y="${yy+3.5}" text-anchor="end" class="lb">${esc(n)}</text>`+
+       `<path class="bar" d="${rightBar(lw,yy-bh/2,w,bh,4)}" fill="#257de0" data-tt="${esc(n)} · earned ${money(v)} in 2026"/>`+
+       `<text x="${lw+w+6}" y="${yy+3.5}" class="vl">${money(v)}</text>`});
+  el.innerHTML=s+'</svg>';
+}
+
+/* ---------- rails & icons ---------- */
+function rails(){
+  const items=[['cal','Calendar'],['users','Students'],['dollar','Income'],['chart','Stats']];
+  document.querySelectorAll('[data-rail]').forEach(r=>{
+    const a=r.dataset.rail;
+    r.innerHTML=items.map(([k,l])=>`<a class="${k===a?'on':''}"><i data-i="${k}" data-s="18"></i>${l}</a>`).join('')+`<a class="last"><i data-i="gear" data-s="18"></i>Settings</a>`;
+  });
+}
+function icons(){
+  document.querySelectorAll('i[data-i]').forEach(e=>{const s=e.dataset.s||16;
+    e.innerHTML=`<svg class="ic" width="${s}" height="${s}"><use href="#i-${e.dataset.i}"/></svg>`});
+}
+/* pin next to a rendered element (coords relative to its .win) */
+function pinTo(pinId,sel,dx,dy){
+  const pin=document.getElementById(pinId),el=document.querySelector(sel);if(!pin||!el)return;
+  const win=pin.closest('.win'),slide=pin.closest('.slide'),wasOn=slide.classList.contains('on');
+  slide.classList.add('on');
+  const a=el.getBoundingClientRect(),w=win.getBoundingClientRect(),k=w.width/win.offsetWidth;
+  pin.style.left=((a.right-w.left)/k+dx)+'px';pin.style.top=((a.top-w.top)/k+dy)+'px';
+  if(!wasOn)slide.classList.remove('on');
+}
+
+/* ---------- deck ---------- */
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+const $=id=>document.getElementById(id);
+function fit(){const s=Math.min(innerWidth/1300,(innerHeight-54)/740);$('deck').style.transform=`scale(${s})`}
+function noteKey(i){return 'tp-note-'+slides[i].dataset.key}
+function go(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('on',k===cur));
+  $('counter').textContent=`${cur+1} / ${slides.length}`;
+  $('ttl').textContent=slides[cur].dataset.title;
+  $('notes-title').textContent=slides[cur].dataset.title;
+  $('notes-ta').value=localStorage.getItem(noteKey(cur))||'';
+  $('notesbtn').classList.toggle('hasnote',!!$('notes-ta').value.trim());
+  history.replaceState(null,'','#'+(cur+1));
+}
+$('prev').onclick=()=>go(cur-1);
+$('next').onclick=()=>go(cur+1);
+$('notesbtn').onclick=()=>{$('notes').classList.toggle('open');if($('notes').classList.contains('open'))$('notes-ta').focus()};
+$('notes-ta').addEventListener('input',e=>{localStorage.setItem(noteKey(cur),e.target.value);$('notesbtn').classList.toggle('hasnote',!!e.target.value.trim())});
+addEventListener('keydown',e=>{
+  if(/TEXTAREA|INPUT/.test(document.activeElement.tagName)){if(e.key==='Escape'){document.activeElement.blur();$('notes').classList.remove('open')}return}
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  if(e.key==='n'){e.preventDefault();$('notesbtn').click()}
+});
+addEventListener('resize',fit);
+
+/* tooltip */
+const tt=$('tt');
+document.addEventListener('mousemove',e=>{
+  const t=e.target.closest&&e.target.closest('[data-tt]');
+  if(!t){tt.style.display='none';return}
+  tt.textContent=t.dataset.tt;tt.style.display='block';
+  tt.style.left=(e.clientX+14)+'px';tt.style.top=(e.clientY-34)+'px';
+});
+
+/* toc */
+$('toc').innerHTML=slides.slice(1).map((s,i)=>`<a data-go="${i+1}"><span>${i+2}</span>${esc(s.dataset.title)}</a>`).join('');
+$('toc').onclick=e=>{const a=e.target.closest('[data-go]');if(a)go(+a.dataset.go)};
+
+/* init */
+rails();
+document.querySelectorAll('[data-week]').forEach(renderWeek);
+document.querySelectorAll('[data-month]').forEach(renderMonth);
+renderDragDemo($('dragdemo'));
+renderStudents();renderUnpaid();
+incomeChart($('ch-income'));studentChart($('ch-students'));
+icons();
+fit();
+pinTo('pin-w1','[data-key="week"] [data-id="emma-mon"]',-11,-11);
+pinTo('pin-w2','[data-key="week"] [data-id="mia-tue"]',-11,-11);
+pinTo('pin-w3','[data-key="week"] [data-id="emma-thu"]',-11,-11);
+go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
+</body>
+</html>
