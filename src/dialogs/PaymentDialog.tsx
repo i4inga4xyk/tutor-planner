@@ -56,7 +56,7 @@ function PaymentDialog({ studentId, close }: { studentId: number; close: () => v
         <Seg value={m} options={[["cash", "Cash"], ["card", "Card / bank transfer"]]} onChange={setMethod} /></div>
       <div className="field"><label>This pays for</label>
         {covers.length === 0 ? <div className="empty">{acc.balance.unpaid.length ? "Enter an amount." : "No unpaid lessons. This will count as paid in advance."}</div> : (
-          <div className="note" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px 10px", background: "#fff", border: "1px solid var(--line)" }}>
+          <div className="note" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "4px 10px", background: "var(--surface)", border: "1px solid var(--line)" }}>
             {covers.map(({ charge, full }) => (
               <span key={charge.lessonId} className="small" style={{ display: "flex", alignItems: "center", gap: 5 }}>
                 <Icon name={full ? "check" : "clock"} size={12} />{fmtDate(charge.start).replace(/, \d{4}$/, "")}{full ? "" : " (part)"}
@@ -72,7 +72,7 @@ function PaymentDialog({ studentId, close }: { studentId: number; close: () => v
       <div className="hr" />
       <div className="field"><label>Receipt line</label>
         <div className="row" style={{ alignItems: "center" }}>
-          <span className="linkbox" style={{ color: "var(--ink)", background: "#f8f9fb" }}>{line}</span>
+          <span className="linkbox" style={{ color: "var(--ink)", background: "var(--surface-2)" }}>{line}</span>
           <span style={{ flex: "none" }}><CopyButton text={line} message="Receipt line copied" /></span>
         </div>
         {!s.full_name && <span className="hint">No full name on {s.display_name}'s page, so the line has no name.</span>}

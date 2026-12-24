@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
       <div style={{ padding: 32, maxWidth: 720, font: "14px system-ui, sans-serif" }}>
         <h2 style={{ marginTop: 0 }}>Something went wrong</h2>
         <p>Your data is safe. Please restart the view; if this keeps happening, send the file <b>errors.log</b> from the app's data folder to the developer.</p>
-        <pre style={{ whiteSpace: "pre-wrap", background: "#f5f6f8", padding: 12, borderRadius: 8, fontSize: 12 }}>{error.message}</pre>
+        <pre style={{ whiteSpace: "pre-wrap", background: "var(--subtle)", padding: 12, borderRadius: 8, fontSize: 12 }}>{error.message}</pre>
         <button className="btn pri" onClick={() => { location.hash = "#/"; location.reload(); }}>Restart view</button>
       </div>
     );

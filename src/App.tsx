@@ -4,7 +4,8 @@ import { changed } from "./lib/useData";
 import { extendAllSeries } from "./data/series";
 import { startGoogle } from "./google/runner";
 import { Icon, type IconName } from "./ui/Icon";
-import { Toaster } from "./ui/kit";
+import { Switch, Toaster } from "./ui/kit";
+import { setTheme, useTheme } from "./ui/theme";
 import { DialogRoot, hashAction, navigate, useRoute, type Route } from "./ui/nav";
 import { openLesson } from "./dialogs/LessonDialog";
 import { openPayment } from "./dialogs/PaymentDialog";
@@ -41,6 +42,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const route = useRoute();
+  const theme = useTheme();
 
   useEffect(() => {
     startup.then(() => {
@@ -63,6 +65,7 @@ export default function App() {
             <Icon name={icon} size={19} />{label}
           </button>
         ))}
+        <ThemeSwitch dark={theme === "dark"} />
         <button className={`last ${active === "settings" ? "on" : ""}`} onClick={() => navigate({ page: "settings" })}>
           <Icon name="gear" size={19} />Settings
         </button>
@@ -93,4 +96,12 @@ async function runHashAction() {
     const l = kind === "lessonNow" ? ls.find((x) => x.status === "scheduled") : [...ls].reverse().find((x) => x.status === "given" && x.note_done);
     if (l) openLesson(l.id);
   }
+}
+
+function ThemeSwitch({ dark }: { dark: boolean }) {
+  return (
+    <span className="theme-wrap">
+      <Switch on={dark} tone="accent" label="Dark" title="Dark theme" onChange={(on) => setTheme(on ? "dark" : "light")} />
+    </span>
+  );
 }

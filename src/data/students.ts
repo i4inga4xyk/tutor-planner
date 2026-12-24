@@ -8,10 +8,9 @@ export const STUDENT_COLORS = [
 ];
 
 /** Light tint of a student color for lesson backgrounds. */
+/** A light wash of a student's colour over the current background (works in light and dark themes). */
 export function tint(hex: string, amount = 0.16): string {
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (c: number) => Math.round(255 - (255 - c) * amount);
-  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+  return `color-mix(in srgb, ${hex} ${Math.round(amount * 100)}%, var(--surface))`;
 }
 
 export const initials = (name: string): string =>

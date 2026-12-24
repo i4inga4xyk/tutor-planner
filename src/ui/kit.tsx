@@ -123,3 +123,21 @@ export function CopyButton({ text, label = "Copy", small, message }: { text: str
     </button>
   );
 }
+
+// ---------- switch ----------
+
+export function Switch({ on, onChange, label, tone = "good", title }: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  label?: ReactNode;
+  tone?: "good" | "accent";
+  title?: string;
+}) {
+  return (
+    <button type="button" role="switch" aria-checked={on} title={title}
+      className={`switch ${tone} ${on ? "on" : ""}`} onClick={() => onChange(!on)}>
+      <span className="track"><span className="knob" /></span>
+      {label && <span className="sw-label">{label}</span>}
+    </button>
+  );
+}

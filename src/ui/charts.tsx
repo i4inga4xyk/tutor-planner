@@ -46,7 +46,7 @@ export function GroupedBars({ data, aName, bName, fmt }: { data: GroupedDatum[];
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${aName} and ${bName} by month`}>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={l} x2={W - r} y1={y(v)} y2={y(v)} stroke={v ? "#eef0f2" : "#c9cdd4"} />
+            <line x1={l} x2={W - r} y1={y(v)} y2={y(v)} style={{ stroke: v ? "var(--chart-grid)" : "var(--chart-axis)" }} />
             <text x={l - 6} y={y(v) + 3} textAnchor="end" className="ax">{fmt(v)}</text>
           </g>
         ))}
@@ -75,7 +75,7 @@ export function HBars({ data, fmt }: { data: { label: string; value: number }[];
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Earned by student">
-        <line x1={lw} x2={lw} y1={0} y2={H} stroke="#c9cdd4" />
+        <line x1={lw} x2={lw} y1={0} y2={H} style={{ stroke: "var(--chart-axis)" }} />
         {data.map((d, i) => {
           const yy = i * rowH + rowH / 2, w = Math.max(2, (d.value / max) * maxW);
           return (

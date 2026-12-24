@@ -19,7 +19,7 @@ import { isUnmarked, openLesson } from "../dialogs/LessonDialog";
 import { openNewLesson } from "../dialogs/NewLessonDialog";
 import { MoveDialog } from "../dialogs/MoveDialog";
 import { Icon } from "../ui/Icon";
-import { Dot, Seg, toast } from "../ui/kit";
+import { Dot, Seg, Switch, toast } from "../ui/kit";
 import { navigate, openDialog } from "../ui/nav";
 import { SyncStatus } from "./SyncStatus";
 
@@ -144,12 +144,12 @@ export function CalendarPage() {
           </span>
         )}
         {googleOn && (
-          <button className={`btn ${showBusy ? "toggled" : ""}`} onClick={toggleBusy}
-            title="Show busy times from your other Google calendars (no details, just busy)">
-            <Icon name="cal" size={14} />Busy times
-          </button>
+          <span className={`busy-toggle ${showBusy ? "on" : ""}`}>
+            <Switch on={!!showBusy} onChange={toggleBusy} label="Busy times"
+              title="Show busy times from your other Google calendars (no details, just busy)" />
+          </span>
         )}
-        <SyncStatus />
+        <span className="sync-slot"><SyncStatus /></span>
         <button className="btn pri" onClick={() => openNewLesson()}><Icon name="plus" size={14} />New lesson</button>
       </div>
 
