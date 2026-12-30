@@ -4,6 +4,9 @@ import { addDays } from "date-fns";
 import { getSetting } from "../data/settings";
 import { datePart, endOf, parseLocal, toDate, toLocal } from "../lib/time";
 import { gfetch } from "./api";
+import { getUnmatched } from "./sync";
+import { isTauri } from "../lib/db";
+import { reportError } from "../lib/errors";
 import { googleAvailable } from "./http";
 
 const BASE = "https://www.googleapis.com/calendar/v3";
@@ -20,6 +23,8 @@ export interface CalendarInfo {
 export interface Busy {
   start: string;
   end: string;
+  /** set for events in the "Lessons" calendar that aren't lessons (e.g. "Dentist") */
+  title?: string;
 }
 
 export async function listCalendars(): Promise<CalendarInfo[]> {
@@ -47,7 +52,18 @@ export const invalidateBusy = () => cache.clear();
 
 /** Busy intervals between two local times, merged across the selected calendars. */
 export async function busyBetween(from: string, to: string): Promise<Busy[]> {
+  // Browser preview only (pnpm dev): window.__tpFakeBusy = [{ start, end }] to try the busy UI without Google.
+  const fake = import.meta.env.DEV && typeof window !== "undefined" && !isTauri() ? (window as { __tpFakeBusy?: Busy[] }).__tpFakeBusy : undefined;
+  if (fake) return fake.filter((b) => b.start < to && b.end > from);
   if (!googleAvailable() || (await getSetting("google_status")) !== "ok") return [];
+  // Events in "Lessons" that didn't match a student: personal events saved there by mistake.
+  const own: Busy[] = (await getUnmatched())
+    .filter((u) => u.end && u.when < to && u.end > from)
+    .map((u) => ({ start: u.when, end: u.end!, title: u.title }));
+  return [...(await otherCalendarsBusy(from, to)), ...own];
+}
+
+async function otherCalendarsBusy(from: string, to: string): Promise<Busy[]> {
   const ids = await busyCalendarIds();
   if (!ids.length) return [];
   const key = `${from}|${to}|${ids.join(",")}`;
@@ -55,7 +71,10 @@ export async function busyBetween(from: string, to: string): Promise<Busy[]> {
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
   const data = fetchBusy(from, to, ids);
   cache.set(key, { at: Date.now(), data });
-  data.catch(() => cache.delete(key));
+  data.catch((e) => {
+    cache.delete(key);
+    reportError(e, "busy");
+  });
   return data;
 }
 

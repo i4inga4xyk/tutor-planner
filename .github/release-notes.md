@@ -1,3 +1,9 @@
+**What's new in 1.0.1**
+- Clicking an empty spot in the calendar starts a new lesson there (it used to show an error).
+- Busy times from other calendars are clearly visible: striped grey and labelled with the event name.
+- Personal events saved to the Lessons calendar (e.g. "Dentist 10am") count as busy time.
+- Sync problems are written to the error log.
+
 **Download:** `TutorPlanner-Setup.exe` below (Windows 10 / 11).
 
 **Installing**

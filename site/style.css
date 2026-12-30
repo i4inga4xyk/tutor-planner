@@ -14,6 +14,9 @@ a { color: var(--accent); }
 .text h1 { font-size: 32px; margin: 8px 0 0; }
 .text h2 { font-size: 20px; margin: 32px 0 8px; }
 .muted { color: var(--muted); }
+.text h3 { font-size: 16px; margin: 18px 0 6px; }
+.changes { margin: 0; padding-left: 22px; }
+.changes li { margin: 4px 0; }
 table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 15px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 th { background: #f0f1f8; }

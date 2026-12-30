@@ -244,3 +244,4 @@ svg .bar:hover { opacity: .8; }
 .rail .theme-wrap .switch.on { background: none; color: var(--ink); font-weight: 400; }
 .rail .theme-wrap .switch.on:hover { background: var(--hover); }
 html[data-theme="dark"] .dlg { border: 1px solid var(--line); }
+.lesson.new-slot { --c: var(--accent); --b: var(--accent-soft); border-style: dashed; border-width: 1.5px 1.5px 1.5px 3px; border-color: var(--accent); }

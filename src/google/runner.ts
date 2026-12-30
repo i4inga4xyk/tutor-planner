@@ -9,6 +9,7 @@ import { autoBackup } from "./backup";
 import { googleCalendarApi } from "./calendarApi";
 import { GoogleError, googleAvailable } from "./http";
 import { isTauri } from "../lib/db";
+import { reportError } from "../lib/errors";
 import { syncCalendar } from "./sync";
 
 export type SyncPhase = "off" | "idle" | "syncing" | "offline" | "reconnect" | "error";
@@ -77,11 +78,13 @@ async function runOnce(): Promise<void> {
       }
     });
     set({ phase: "idle", lastSync: await getSetting("gcal_last_sync"), progress: undefined });
-    if (r.pulled + r.imported > 0) {
+    if (r.pulled + r.imported > 0 || r.unmatched) {
+      invalidateBusy();
       ownChange = true;
       changed();
     }
   } catch (e) {
+    if (!(e instanceof GoogleError && e.offline)) reportError(e, "sync");
     const reconnect = (await getSetting("google_status")) === "reconnect" || (e instanceof GoogleError && e.status === 401);
     if (reconnect) await setSetting("google_status", "reconnect");
     set({
@@ -107,9 +110,9 @@ export function startGoogle(): void {
   if (started || !isTauri()) return;
   started = true;
   // Local backups run even without Google; Drive copies are added once connected.
-  setInterval(() => void autoBackup().catch(console.error), 60 * 60_000);
+  setInterval(() => void autoBackup().catch((e) => reportError(e, "backup")), 60 * 60_000);
   if (!googleAvailable()) {
-    void autoBackup().catch(console.error);
+    void autoBackup().catch((e) => reportError(e, "backup"));
     return;
   }
   void getSetting("gcal_last_sync").then((lastSync) => set({ lastSync }));
@@ -138,7 +141,10 @@ export async function connectGoogle(): Promise<void> {
   changed();
   startGoogle();
   await syncNow();
-  void autoBackup().catch(console.error);
+  void autoBackup().catch((e) => reportError(e, "backup"));
 }
+
+// Browser preview only: window.__tpSyncState({ phase: "idle" }) pretends Google is connected.
+if (import.meta.env.DEV && typeof window !== "undefined" && !isTauri()) (window as { __tpSyncState?: typeof set }).__tpSyncState = set;
 
 export const markOff = () => set({ phase: "off", error: undefined });

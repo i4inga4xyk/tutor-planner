@@ -27,6 +27,8 @@ export interface Unmatched {
   id: string;
   title: string;
   when: string;
+  /** end of a timed event — such events count as busy time */
+  end?: string;
   why: string;
 }
 
@@ -36,6 +38,8 @@ export interface SyncResult {
   imported: number;
   pushed: number;
   deleted: number;
+  /** the list of unrecognised events changed */
+  unmatched: boolean;
 }
 
 type Row = Lesson & { who: string; meet_link: string };
@@ -89,7 +93,7 @@ export async function syncCalendar(
   onProgress?: (done: number, total: number) => void,
 ): Promise<SyncResult> {
   const db = await getDb();
-  const r: SyncResult = { pulled: 0, imported: 0, pushed: 0, deleted: 0 };
+  const r: SyncResult = { pulled: 0, imported: 0, pushed: 0, deleted: 0, unmatched: false };
   let calId = await getSetting("gcal_calendar_id");
   if (!calId) calId = await createCalendar(api, db);
   try {
@@ -144,7 +148,11 @@ async function pull(api: CalendarApi, db: Db, calId: string, r: SyncResult): Pro
     const u = await applyEvent(api, db, calId, e, candidates, r);
     if (u) unmatched.set(u.id, u);
   }
-  await setSetting("gcal_unmatched", JSON.stringify([...unmatched.values()]));
+  const json = JSON.stringify([...unmatched.values()]);
+  if (json !== (await getSetting("gcal_unmatched"))) {
+    await setSetting("gcal_unmatched", json);
+    r.unmatched = true;
+  }
   if (nextSync) await setSetting("gcal_sync_token", nextSync);
 }
 
@@ -216,15 +224,17 @@ async function applyEvent(
   // Created on the phone.
   const title = (e.summary ?? "").trim();
   const when = e.start?.dateTime ? toLocal(new Date(e.start.dateTime)) : (e.start?.date ?? "");
+  const end = e.end?.dateTime ? toLocal(new Date(e.end.dateTime)) : undefined;
   if (e.recurrence || e.recurringEventId)
-    return { id: e.id, title, when, why: "Repeating events can't be imported — add a regular schedule in the app instead." };
+    return { id: e.id, title, when, end, why: "Repeating events can't be imported — add a regular schedule in the app instead." };
   const { match, time } = parsePhoneTitle(title, candidates);
   const c = match && candidates.find((x) => x.kind === match.kind && x.id === match.id);
-  if (!c) return { id: e.id, title, when, why: "No student or group with this name." };
+  // Not a student's name: probably a personal event saved to "Lessons" — shown as busy time.
+  if (!c) return { id: e.id, title, when, end, why: "No student or group with this name." };
   const t = eventTimes(e);
   const allDay = !t;
   const start = t?.start ?? (e.start?.date && time ? `${e.start.date}T${time}` : null);
-  if (!start) return { id: e.id, title, when, why: "No time — add one, like “Emma 10am”." };
+  if (!start) return { id: e.id, title, when, end, why: "No time — add one, like “Emma 10am”." };
 
   const id = await createLesson(
     { owner: c.owner, start, durationMin: t?.duration ?? c.duration, priceCents: c.price, gcal: { id: e.id, etag: e.etag } },

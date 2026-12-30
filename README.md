@@ -49,6 +49,18 @@ Key rules (see comments in code):
   Each lesson can then be moved or cancelled on its own.
 - Schema changes: append a migration in `src/lib/schema.ts`; never edit a shipped one.
 
+## Live Google sync test
+
+Runs the real sync code against your Google account in a temporary calendar (cleaned up afterwards):
+
+```
+node scripts/gcal-tester.mjs login                       # once; token goes to .dev/ (gitignored)
+LIVE_GOOGLE=1 pnpm vitest run src/google/live.test.ts
+```
+
+`scripts/gcal-tester.mjs` can also play "the phone" by hand (create/move/rename/delete events) and
+print what the locally installed app stored (`… db`).
+
 ## Build for Windows
 
 `.github/workflows/build-windows.yml` builds `TutorPlanner-Setup.exe` (NSIS, per-user install) on a

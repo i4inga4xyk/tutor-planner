@@ -114,7 +114,7 @@ describe("Google Calendar sync", () => {
 
     // Nothing changed: a second run does nothing (our own write is recognised by its etag).
     const again = await sync();
-    expect(again).toEqual({ pulled: 0, imported: 0, pushed: 0, deleted: 0 });
+    expect(again).toEqual({ pulled: 0, imported: 0, pushed: 0, deleted: 0, unmatched: false });
   });
 
   it("applies a move/resize made on the phone", async () => {
@@ -163,7 +163,8 @@ describe("Google Calendar sync", () => {
     await sync();
     const ev = g.phoneCreate("cal1", "Dentist", { start: `${D}T12:00`, end: `${D}T13:00` });
     await sync();
-    expect((await getUnmatched()).map((u) => u.title)).toEqual(["Dentist"]);
+    expect((await getUnmatched()).map((u) => [u.title, u.when, u.end])).toEqual([["Dentist", `${D}T12:00`, `${D}T13:00`]]);
+    expect((await sync()).unmatched).toBe(false); // nothing new
     g.phoneRename(ev.id, "Emma");
     await sync();
     expect(await getUnmatched()).toEqual([]);

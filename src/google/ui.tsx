@@ -16,7 +16,7 @@ export function BusyWarning({ start, duration }: { start: string; duration: numb
   if (!busy?.length) return null;
   return (
     <div className="note warn">
-      Busy in your Google calendar: {busy.map((b) => fmtTimeRange(b.start, minutesBetween(b.start, b.end))).join(", ")}.
+      Busy in your Google calendar: {busy.map((b) => `${b.title ? `${b.title} ` : ""}${fmtTimeRange(b.start, minutesBetween(b.start, b.end))}`).join(", ")}.
     </div>
   );
 }

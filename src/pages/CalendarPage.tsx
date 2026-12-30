@@ -10,6 +10,7 @@ import "@fullcalendar/react/themes/classic/palette.css";
 import { lessonsInRange, moveLesson, toRescheduleList } from "../data/lessons";
 import { getSetting, setSetting } from "../data/settings";
 import { busyBetween, busyCalendarIds, busyOverlaps } from "../google/busy";
+import { getUnmatched } from "../google/sync";
 import { useGoogleOn } from "../google/runner";
 import { tint } from "../data/students";
 import type { LessonView } from "../data/types";
@@ -72,7 +73,7 @@ export function CalendarPage() {
   );
 
   const toggleBusy = async () => {
-    if (!showBusy && !(await busyCalendarIds()).length) {
+    if (!showBusy && !(await busyCalendarIds()).length && !(await getUnmatched()).length) {
       toast("Choose your calendars in Settings → Google first");
       return;
     }
@@ -92,8 +93,8 @@ export function CalendarPage() {
     start: b.start,
     end: b.end,
     display: "background",
-    classNames: ["busy-bg"],
-    extendedProps: { busy: true },
+    className: "busy-bg",
+    extendedProps: { busy: true, title: b.title },
   }))), [lessons, busy]);
 
   const given = lessons?.filter((l) => l.status === "given").length ?? 0;
@@ -180,15 +181,23 @@ export function CalendarPage() {
           events={events}
           eventContent={(arg: EventDisplayInfo) => {
             if (arg.event.extendedProps.busy) return arg.view.type === "dayGridMonth" ? null : <span className="busy-label">Busy</span>;
-            const l = arg.event.extendedProps.lesson as LessonView;
+            const l = arg.event.extendedProps.lesson as LessonView | undefined;
+            // The temporary block drawn while selecting a time slot isn't a lesson.
+            if (!l) return arg.view.type === "dayGridMonth" ? null : <div className="lesson new-slot"><div className="n">New lesson</div></div>;
             return arg.view.type === "dayGridMonth" ? <MonthChip l={l} /> : <LessonBlock l={l} />;
           }}
+          backgroundEventContent={(arg: EventDisplayInfo) =>
+            arg.event.extendedProps.busy && arg.view.type !== "dayGridMonth" ? <span className="busy-label">{arg.event.extendedProps.title || "Busy"}</span> : null}
           eventClick={(info) => { if (!info.event.extendedProps.busy) openLesson(Number(info.event.id)); }}
           eventDrop={onChange}
           eventResize={onChange}
           select={(info) => {
-            const start = toLocal(info.start);
+            info.view.calendar.unselect();
             const isMonth = info.view.type === "dayGridMonth";
+            const s = new Date(info.start);
+            // A single click (not a drag) starts at the half hour that was clicked, like Google Calendar.
+            if (!isMonth && info.end.getTime() - info.start.getTime() <= 15 * 60_000) s.setMinutes(s.getMinutes() < 30 ? 0 : 30);
+            const start = toLocal(s);
             openNewLesson({ date: datePart(start), time: isMonth ? undefined : timePart(start) });
           }}
           navLinks
